@@ -70,8 +70,15 @@ class PublicController extends Controller
 
         // Group services by category for clean UI display
         $servicesByCategory = [];
+        $categoryInfo = [];
         foreach ($outletServices as $s) {
             $catName = $s->category ? $s->category->name : 'General';
+            if ($s->category) {
+                $categoryInfo[$catName] = [
+                    'last_order_time' => $s->category->last_order_time,
+                    'is_past_today' => $s->category->isPastLastOrderToday(),
+                ];
+            }
             
             $servicesByCategory[$catName][] = [
                 'id' => $s->id,
@@ -87,6 +94,12 @@ class PublicController extends Controller
             $allServices = Service::where('is_active', true)->with('category')->get();
             foreach ($allServices as $s) {
                 $catName = $s->category ? $s->category->name : 'General';
+                if ($s->category) {
+                    $categoryInfo[$catName] = [
+                        'last_order_time' => $s->category->last_order_time,
+                        'is_past_today' => $s->category->isPastLastOrderToday(),
+                    ];
+                }
                 $servicesByCategory[$catName][] = [
                     'id' => $s->id,
                     'name' => $s->name,
@@ -99,7 +112,7 @@ class PublicController extends Controller
 
         // Keep it aligned with resources/views/livewire/public/outlet-show.blade.php layout (let's check where the view is rendered)
         // Note: Livewire component rendered public/outlet-show, we can move or duplicate this view cleanly to public/outlet-show.blade.php!
-        return view('public.outlet-show', compact('outlet', 'stylists', 'servicesByCategory'));
+        return view('public.outlet-show', compact('outlet', 'stylists', 'servicesByCategory', 'categoryInfo'));
     }
 
     public function terms(Request $request)

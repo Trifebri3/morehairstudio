@@ -86,13 +86,25 @@ class CreateBooking
                 ->where('service_id', $serviceId)
                 ->first();
 
-            $price = $outletService ? ($outletService->price ?? null) : null;
-            $duration = $outletService ? ($outletService->duration ?? null) : null;
+            $service = Service::with('category')->findOrFail($serviceId);
+            $price = $outletService && $outletService->price !== null ? $outletService->price : $service->default_price;
+            $duration = $outletService && $outletService->duration !== null ? $outletService->duration : $service->default_duration;
 
-            if ($price === null || $duration === null) {
-                $service = Service::findOrFail($serviceId);
-                $price = $price ?? $service->default_price;
-                $duration = $duration ?? $service->default_duration;
+            // 3.0. Validasi Batas Jam Last Order Kategori Layanan
+            if ($service->category && !empty($service->category->last_order_time)) {
+                $categoryLastOrder = substr($service->category->last_order_time, 0, 5);
+                $now = Carbon::now();
+                $isToday = ($dateString === $now->toDateString());
+
+                // Jika untuk hari ini dan waktu sekarang sudah melewati batas last order
+                if ($isToday && $now->format('H:i') >= $categoryLastOrder) {
+                    throw new BookingUnavailableException("Layanan kategori {$service->category->name} untuk hari ini sudah ditutup karena telah melewati batas Last Order ({$categoryLastOrder} WIB). Silakan reservasi untuk besok atau pilih kategori layanan lainnya.");
+                }
+
+                // Jika jam sesi yang dipesan melewati batas jam last order kategori
+                if ($timeString > $categoryLastOrder) {
+                    throw new BookingUnavailableException("Jam yang dipilih ({$timeString} WIB) melebihi batas Last Order untuk kategori {$service->category->name} ({$categoryLastOrder} WIB).");
+                }
             }
 
             $startTime = Carbon::createFromFormat('H:i', $timeString);

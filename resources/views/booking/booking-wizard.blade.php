@@ -214,10 +214,24 @@
                         
                         <div class="space-y-8" x-data="{ openCat: 0 }">
                             <template x-for="category in categories" :key="category.id">
-                                <div class="space-y-3">
+                                <div class="space-y-3" x-show="isCategoryVisible(category)">
                                     <div class="flex justify-between items-center border-b border-stone-150 pb-2 cursor-pointer"
                                          @click="openCat = (openCat === category.id ? 0 : category.id)">
-                                        <h4 class="text-[10px] font-extrabold uppercase tracking-widest text-stone-450 font-display" x-text="category.name"></h4>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h4 class="text-[10px] font-extrabold uppercase tracking-widest text-stone-450 font-display" x-text="category.name"></h4>
+                                            <template x-if="category.last_order_time">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-mono font-bold"
+                                                      :class="isCategoryPastLastOrder(category) ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200'">
+                                                    <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                    </svg>
+                                                    <span x-text="'Last Order: ' + category.last_order_time.substring(0, 5) + ' WIB'"></span>
+                                                    <template x-if="!isWalkIn && isCategoryPastLastOrder(category)">
+                                                        <span class="text-rose-600 font-semibold ml-0.5">&bull; Tutup Hari Ini (Bisa Dipesan untuk Besok)</span>
+                                                    </template>
+                                                </span>
+                                            </template>
+                                        </div>
                                         <span class="text-stone-400 text-[10px]" x-text="openCat === category.id ? '▲' : '▼'"></span>
                                     </div>
                                     
@@ -319,8 +333,13 @@
                                 <label class="block text-[10px] uppercase tracking-widest text-[#c9512d] font-extrabold">
                                     {{ $isId ? '01. PILIH TANGGAL' : '01. SELECT DATE' }}
                                 </label>
-                                <button type="button" @click="setWizardDate('{{ \Carbon\Carbon::today()->toDateString() }}')" class="text-[10px] font-bold text-[#c9512d] hover:underline">
+                                <button type="button" 
+                                        :disabled="isServicePastLastOrderToday(selectedService)"
+                                        @click="if (!isServicePastLastOrderToday(selectedService)) setWizardDate('{{ \Carbon\Carbon::today()->toDateString() }}')" 
+                                        :class="isServicePastLastOrderToday(selectedService) ? 'text-stone-300 cursor-not-allowed line-through' : 'text-[#c9512d] hover:underline cursor-pointer'"
+                                        class="text-[10px] font-bold">
                                     {{ $isId ? 'Hari Ini' : 'Today' }}
+                                    <span x-show="isServicePastLastOrderToday(selectedService)" class="text-[9px] font-normal no-underline ml-0.5">(Tutup)</span>
                                 </button>
                             </div>
 
@@ -358,15 +377,16 @@
                                     <button type="button"
                                             :disabled="day.isPast"
                                             @click="setWizardDate(day.dateStr)"
-                                            :title="day.isLeave ? ((selectedStylist ? selectedStylist.name : 'Stylist') + ' Sedang Libur / Cuti pada tanggal ini') : (day.isPast ? 'Tanggal sudah terlewat' : '')"
+                                            :title="day.isPastLastOrder ? 'Layanan kategori ini telah melewati batas Last Order untuk hari ini (' + (selectedCategoryLastOrder || '') + ' WIB)' : (day.isLeave ? ((selectedStylist ? selectedStylist.name : 'Stylist') + ' Sedang Libur / Cuti pada tanggal ini') : (day.isPast ? 'Tanggal sudah terlewat' : ''))"
                                             class="h-7 rounded-md flex items-center justify-center text-[11px] font-mono transition relative cursor-pointer"
                                             :class="{
                                                 'bg-[#c9512d] text-white font-black shadow-xs ring-1 ring-[#c9512d]': selectedDate === day.dateStr && !day.isLeave,
                                                 'bg-rose-500 text-white font-black shadow-xs ring-2 ring-rose-300': selectedDate === day.dateStr && day.isLeave,
-                                                'text-stone-300 cursor-not-allowed': day.isPast,
+                                                'text-stone-300 cursor-not-allowed line-through bg-stone-50/50': day.isPastLastOrder,
+                                                'text-stone-300 cursor-not-allowed': day.isPast && !day.isPastLastOrder,
                                                 'bg-rose-50 text-rose-600 font-bold border border-rose-200 hover:bg-rose-100': day.isLeave && !day.isPast && selectedDate !== day.dateStr,
                                                 'text-stone-700 hover:bg-[#faede7] hover:text-[#c9512d] font-bold': !day.isPast && !day.isLeave && selectedDate !== day.dateStr,
-                                                'ring-1 ring-stone-300': day.isToday && selectedDate !== day.dateStr
+                                                'ring-1 ring-stone-300': day.isToday && selectedDate !== day.dateStr && !day.isPastLastOrder
                                             }">
                                         <span x-text="day.dayNumber"></span>
                                         <template x-if="day.isLeave && !day.isPast">
@@ -379,11 +399,15 @@
                             <!-- Quick Date Buttons -->
                             <div class="pt-3 border-t border-stone-100 flex flex-wrap gap-1.5">
                                 <button type="button" 
-                                        @click="setWizardDate('{{ \Carbon\Carbon::today()->toDateString() }}')"
-                                        class="py-1 px-2 rounded-md text-[10px] font-mono font-bold transition flex items-center gap-1 cursor-pointer"
-                                        :class="selectedDate === '{{ \Carbon\Carbon::today()->toDateString() }}' ? ((selectedStylist && isStylistOnLeave(selectedStylist, '{{ \Carbon\Carbon::today()->toDateString() }}')) ? 'bg-rose-500 text-white' : 'bg-[#c9512d] text-white') : 'bg-stone-100 text-stone-600 hover:bg-stone-200'">
+                                        :disabled="isServicePastLastOrderToday(selectedService)"
+                                        @click="if (!isServicePastLastOrderToday(selectedService)) setWizardDate('{{ \Carbon\Carbon::today()->toDateString() }}')"
+                                        class="py-1 px-2 rounded-md text-[10px] font-mono font-bold transition flex items-center gap-1"
+                                        :class="isServicePastLastOrderToday(selectedService) ? 'bg-stone-50 text-stone-300 cursor-not-allowed line-through' : (selectedDate === '{{ \Carbon\Carbon::today()->toDateString() }}' ? ((selectedStylist && isStylistOnLeave(selectedStylist, '{{ \Carbon\Carbon::today()->toDateString() }}')) ? 'bg-rose-500 text-white' : 'bg-[#c9512d] text-white') : 'bg-stone-100 text-stone-600 hover:bg-stone-200 cursor-pointer')">
                                     <span>Hari Ini</span>
-                                    <template x-if="selectedStylist && isStylistOnLeave(selectedStylist, '{{ \Carbon\Carbon::today()->toDateString() }}')">
+                                    <template x-if="isServicePastLastOrderToday(selectedService)">
+                                        <span class="text-[8px] bg-rose-100 text-rose-700 px-1 rounded no-underline">Tutup</span>
+                                    </template>
+                                    <template x-if="!isServicePastLastOrderToday(selectedService) && selectedStylist && isStylistOnLeave(selectedStylist, '{{ \Carbon\Carbon::today()->toDateString() }}')">
                                         <span class="text-[8px] bg-rose-600 text-white px-1 rounded">Libur</span>
                                     </template>
                                 </button>
@@ -413,7 +437,7 @@
                                        class="w-full px-3 py-2 bg-[#fafaf9] border border-stone-200 rounded-lg text-xs font-mono text-stone-900 focus:outline-none focus:border-[#c9512d] transition"
                                        x-model="selectedDate"
                                        @change="setWizardDate($event.target.value)"
-                                       min="{{ \Carbon\Carbon::today()->toDateString() }}" />
+                                       :min="isServicePastLastOrderToday(selectedService) ? '{{ \Carbon\Carbon::tomorrow()->toDateString() }}' : '{{ \Carbon\Carbon::today()->toDateString() }}'" />
                             </div>
                         </div>
                     </div>
@@ -446,6 +470,28 @@
                         <label class="block text-[10px] uppercase tracking-widest text-stone-400 font-extrabold mb-2" x-show="!isWalkIn">
                             {{ $isId ? 'JADWAL SESI & KETERSEDIAAN STYLIST PADA TANGGAL INI' : 'SESSION SCHEDULE & STYLIST AVAILABILITY FOR THIS DATE' }}
                         </label>
+
+                        <!-- Last Order Closed Banner for Today -->
+                        <template x-if="!isWalkIn && selectedDate === todayDate && isServicePastLastOrderToday(selectedService)">
+                            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                                <div class="flex items-start sm:items-center gap-3">
+                                    <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <strong class="font-bold text-amber-950 font-display">Batas Jam Last Order Hari Ini Telah Berakhir</strong>
+                                        <p class="text-[11px] text-amber-750 mt-0.5">
+                                            Kategori <span class="font-bold underline" x-text="selectedCategory?.name"></span> memiliki batas order hingga pukul <strong class="font-mono font-bold" x-text="selectedCategoryLastOrder"></strong> WIB. Reservasi dibuka kembali untuk jadwal besok.
+                                        </p>
+                                    </div>
+                                </div>
+                                <button type="button" @click="setWizardDate(getTomorrowDateStr())" class="px-4 py-2 bg-[#c9512d] hover:bg-[#b74423] text-white text-xs font-bold rounded-xl whitespace-nowrap shadow-xs transition">
+                                    Pindah ke Jadwal Besok &rarr;
+                                </button>
+                            </div>
+                        </template>
                         
                         <div x-show="loadingSlots" class="text-xs font-bold text-[#c9512d] py-4">
                             Memuat ketersediaan slot...
@@ -1244,6 +1290,45 @@ function bookingWizard() {
         get selectedStylist() {
             return this.stylists.find(s => s.id == this.selectedStylistId);
         },
+        get selectedCategory() {
+            if (!this.selectedService) return null;
+            return this.categories.find(c => c.id == this.selectedService.service_category_id);
+        },
+        get selectedCategoryLastOrder() {
+            return this.selectedCategory && this.selectedCategory.last_order_time ? this.selectedCategory.last_order_time.substring(0, 5) : null;
+        },
+        getTomorrowDateStr() {
+            const tom = new Date();
+            tom.setDate(tom.getDate() + 1);
+            const y = tom.getFullYear();
+            const m = String(tom.getMonth() + 1).padStart(2, '0');
+            const d = String(tom.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        },
+        isCategoryPastLastOrder(category) {
+            if (!category || !category.last_order_time) return false;
+            const now = new Date();
+            const currentH = String(now.getHours()).padStart(2, '0');
+            const currentM = String(now.getMinutes()).padStart(2, '0');
+            const currentTimeStr = `${currentH}:${currentM}`;
+            const lastOrderStr = category.last_order_time.substring(0, 5);
+            return currentTimeStr >= lastOrderStr;
+        },
+        isServicePastLastOrderToday(service) {
+            if (!service) return false;
+            const category = this.categories.find(c => c.id == service.service_category_id);
+            return this.isCategoryPastLastOrder(category);
+        },
+        isCategoryVisible(category) {
+            if (this.isWalkIn) {
+                // Pada Walk-in, jika sudah melewati batas last order hari ini, otomatis nutup / tidak muncul
+                if (this.isCategoryPastLastOrder(category)) {
+                    return false;
+                }
+            }
+            const services = this.getServicesByCategory(category.id);
+            return services.length > 0;
+        },
         get servicePrice() {
             if (!this.selectedServiceId || !this.selectedOutletId) return 0;
             const s = this.selectedService;
@@ -1402,6 +1487,14 @@ function bookingWizard() {
 
         selectService(id) {
             this.selectedServiceId = id;
+            if (!this.isWalkIn && this.isServicePastLastOrderToday(this.selectedService)) {
+                if (this.selectedDate === this.todayDate) {
+                    this.selectedDate = this.getTomorrowDateStr();
+                    const parts = this.selectedDate.split('-');
+                    this.calYear = parseInt(parts[0]);
+                    this.calMonth = parseInt(parts[1]);
+                }
+            }
             if (this.preselectedStylistId && this.selectedStylistId) {
                 if (this.isWalkIn) {
                     this.selectedDate = this.todayDate;
@@ -1429,6 +1522,14 @@ function bookingWizard() {
 
         selectStylist(id) {
             this.selectedStylistId = id;
+            if (!this.isWalkIn && this.isServicePastLastOrderToday(this.selectedService)) {
+                if (this.selectedDate === this.todayDate) {
+                    this.selectedDate = this.getTomorrowDateStr();
+                    const parts = this.selectedDate.split('-');
+                    this.calYear = parseInt(parts[0]);
+                    this.calMonth = parseInt(parts[1]);
+                }
+            }
             if (this.isWalkIn) {
                 this.selectedDate = this.todayDate;
                 this.manualTime = this.getCurrentTimeStr();
@@ -1603,19 +1704,24 @@ function bookingWizard() {
                 blanks.push(i);
             }
 
+            const isPastLastOrderToday = !this.isWalkIn && this.isServicePastLastOrderToday(this.selectedService);
+
             const days = [];
             for (let d = 1; d <= totalDays; d++) {
                 const mm = String(month + 1).padStart(2, '0');
                 const dd = String(d).padStart(2, '0');
                 const dateStr = `${year}-${mm}-${dd}`;
                 const isLeave = this.selectedStylist ? this.isStylistOnLeave(this.selectedStylist, dateStr) : false;
+                const isToday = (dateStr === todayStr);
+                const isPast = (dateStr < todayStr) || (isToday && isPastLastOrderToday);
                 
                 days.push({
                     dayNumber: d,
                     dateStr: dateStr,
-                    isToday: dateStr === todayStr,
-                    isPast: dateStr < todayStr,
-                    isLeave: isLeave
+                    isToday: isToday,
+                    isPast: isPast,
+                    isLeave: isLeave,
+                    isPastLastOrder: isToday && isPastLastOrderToday
                 });
             }
 

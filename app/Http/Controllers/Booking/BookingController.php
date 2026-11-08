@@ -93,8 +93,19 @@ class BookingController extends Controller
                 return $st;
             });
 
-        // Pada mode Walk-In, stylist yang sedang cuti hari ini tidak akan dimunculkan
+        // Pada mode Walk-In:
+        // 1. Kategori layanan yang sudah melewati batas last order hari ini otomatis ditutup dan tidak dimunculkan
+        // 2. Stylist yang sedang cuti hari ini tidak akan dimunculkan
         if ($walkIn) {
+            $categories = $categories->filter(function ($cat) {
+                return !$cat->isPastLastOrderToday();
+            })->values();
+
+            $validCatIds = $categories->pluck('id')->toArray();
+            $services = $services->filter(function ($s) use ($validCatIds) {
+                return in_array($s->category_id, $validCatIds);
+            })->values();
+
             $stylists = $stylists->filter(function ($st) {
                 return !$st->is_on_leave_today;
             })->values();

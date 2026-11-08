@@ -24,9 +24,16 @@
             @foreach($services as $service)
                 <div class="border border-stone-200 bg-white p-7 rounded-3xl flex justify-between items-start space-x-6 hover:border-[#c9512d]/40 hover:shadow-xs transition duration-300 group">
                     <div class="flex-grow space-y-2">
-                        <span class="text-[10px] font-bold text-[#c9512d] uppercase tracking-wider block font-mono">
-                            {{ $service->category->name }}
-                        </span>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold text-[#c9512d] uppercase tracking-wider block font-mono">
+                                {{ $service->category->name }}
+                            </span>
+                            @if(!empty($service->category?->last_order_time))
+                                <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded-md inline-flex items-center gap-1 {{ $service->category->isPastLastOrderToday() ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
+                                    Last Order: {{ substr($service->category->last_order_time, 0, 5) }} WIB
+                                </span>
+                            @endif
+                        </div>
                         <h4 class="text-lg font-bold text-stone-900 font-display uppercase tracking-tight">{{ $service->name }}</h4>
                         <p class="text-stone-600 text-xs sm:text-sm leading-relaxed max-w-lg font-light font-sans">{{ $service->description }}</p>
                         <div class="pt-2">

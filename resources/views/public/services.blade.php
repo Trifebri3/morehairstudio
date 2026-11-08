@@ -47,9 +47,22 @@
                     <div class="space-y-3.5">
                         <!-- Top Row: Category Badge & Price -->
                         <div class="flex justify-between items-start gap-4">
-                            <span class="sv-cat bg-[#faede7] text-[#c9512d] px-2.5 py-1 rounded-md inline-block">
-                                {{ $service->category->name ?? 'Layanan' }}
-                            </span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="sv-cat bg-[#faede7] text-[#c9512d] px-2.5 py-1 rounded-md inline-block">
+                                    {{ $service->category->name ?? 'Layanan' }}
+                                </span>
+                                @if(!empty($service->category?->last_order_time))
+                                    <span class="sv-cat {{ $service->category->isPastLastOrderToday() ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }} px-2 py-0.5 rounded-md inline-flex items-center gap-1" title="Batas jam order terakhir untuk kategori ini">
+                                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        Last Order: {{ substr($service->category->last_order_time, 0, 5) }} WIB
+                                        @if($service->category->isPastLastOrderToday())
+                                            <span class="text-rose-600 font-bold ml-0.5">(Tutup Hari Ini)</span>
+                                        @endif
+                                    </span>
+                                @endif
+                            </div>
                             <div class="text-right">
                                 <span class="sv-price text-base sm:text-lg text-[#c9512d] block">
                                     Rp {{ number_format($service->default_price, 0, ',', '.') }}

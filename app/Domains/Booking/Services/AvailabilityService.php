@@ -50,7 +50,7 @@ class AvailabilityService
             return []; // Service is disabled at this outlet
         }
 
-        $service = Service::find($serviceId);
+        $service = Service::with('category')->find($serviceId);
         $duration = ($outletService && $outletService->duration) ? (int)$outletService->duration : ($service ? (int)$service->default_duration : 45);
 
         // Auto-expire no-show bookings that missed the check-in grace period
@@ -87,6 +87,22 @@ class AvailabilityService
             return [];
         }
 
+        // Cek aturan batas jam Last Order kategori layanan (misal: Haircut max 20:00, Chemical max 18:00)
+        $categoryLastOrderMin = null;
+        if ($service && $service->category && !empty($service->category->last_order_time)) {
+            $catParts = explode(':', substr($service->category->last_order_time, 0, 5));
+            $categoryLastOrderMin = ((int)$catParts[0] * 60) + (int)($catParts[1] ?? 0);
+        }
+
+        $now = Carbon::now();
+        $isToday = ($dateString === $now->toDateString());
+        $nowMin = ($now->hour * 60) + $now->minute;
+
+        // Jika booking untuk hari ini dan jam sekarang sudah melewati last order kategori, otomatis tutup total hari ini
+        if ($isToday && $categoryLastOrderMin !== null && $nowMin >= $categoryLastOrderMin) {
+            return [];
+        }
+
         // Pre-parse booked intervals as minute integers from midnight for lightning-fast collision check
         $bookedIntervals = [];
         foreach ($existingBookings as $booking) {
@@ -99,9 +115,6 @@ class AvailabilityService
             }
         }
 
-        $now = Carbon::now();
-        $isToday = ($dateString === $now->toDateString());
-        $nowMin = ($now->hour * 60) + $now->minute;
         $walkInMinLimit = $nowMin - 15;
         $leadTimeMinLimit = $nowMin + 15; // Online booking lead time strictly 15 minutes
 
@@ -110,6 +123,9 @@ class AvailabilityService
 
         // Toleransi order: sisa waktu operasional sebelum tutup minimal 45 menit
         $latestOrderMin = $endMin - 45;
+        if ($categoryLastOrderMin !== null) {
+            $latestOrderMin = min($latestOrderMin, $categoryLastOrderMin);
+        }
 
         // Generate kandidat jam per jam bulat (misal 10:00, 11:00, 12:00, ..., 20:00)
         $startHour = (int)ceil($startMin / 60);

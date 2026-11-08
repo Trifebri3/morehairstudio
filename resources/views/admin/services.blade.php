@@ -161,7 +161,7 @@
                         @method('PUT')
                     @endif
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <x-ui.input label="Category Name" name="name" placeholder="e.g. Haircut" value="{{ old('name', $editingCategory ? $editingCategory->name : '') }}" required oninput="updateCategorySlug(this.value)" />
                             <x-input-error :messages="$errors->get('name')" class="mt-1" />
@@ -169,6 +169,11 @@
                         <div>
                             <x-ui.input label="Slug" name="slug" id="category-slug-input" placeholder="e.g. haircut" value="{{ old('slug', $editingCategory ? $editingCategory->slug : '') }}" required />
                             <x-input-error :messages="$errors->get('slug')" class="mt-1" />
+                        </div>
+                        <div>
+                            <x-ui.input label="Jam Last Order" type="time" name="last_order_time" value="{{ old('last_order_time', $editingCategory && $editingCategory->last_order_time ? substr($editingCategory->last_order_time, 0, 5) : '') }}" placeholder="e.g. 20:00" />
+                            <p class="text-[10px] text-stone-400 mt-1">Kosongkan jika tidak ada batas last order</p>
+                            <x-input-error :messages="$errors->get('last_order_time')" class="mt-1" />
                         </div>
                     </div>
 
@@ -203,6 +208,7 @@
                             <tr class="bg-stone-50 border-b border-stone-200 text-stone-500 font-bold uppercase tracking-wider">
                                 <th class="py-3.5 px-4">Name</th>
                                 <th class="py-3.5 px-4">Slug</th>
+                                <th class="py-3.5 px-4">Last Order</th>
                                 <th class="py-3.5 px-4">Description</th>
                                 <th class="py-3.5 px-4 text-right">Actions</th>
                             </tr>
@@ -212,6 +218,18 @@
                                 <tr class="hover:bg-stone-50/50 transition text-stone-700">
                                     <td class="py-3 px-4 font-bold text-stone-900">{{ $category->name }}</td>
                                     <td class="py-3 px-4 font-mono text-stone-550">{{ $category->slug }}</td>
+                                    <td class="py-3 px-4">
+                                        @if($category->last_order_time)
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
+                                                <svg class="w-3.5 h-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                </svg>
+                                                {{ substr($category->last_order_time, 0, 5) }} WIB
+                                            </span>
+                                        @else
+                                            <span class="text-stone-400 font-mono text-[11px]">- (Tidak Dibatasi)</span>
+                                        @endif
+                                    </td>
                                     <td class="py-3 px-4 text-stone-600 truncate max-w-xs">{{ $category->description ?? '-' }}</td>
                                     <td class="py-3 px-4 text-right">
                                         <div class="flex items-center justify-end space-x-2">
@@ -230,7 +248,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center py-8 text-stone-400">No categories found matching query.</td>
+                                    <td colspan="5" class="text-center py-8 text-stone-400">No categories found matching query.</td>
                                 </tr>
                             @endforelse
                         </tbody>

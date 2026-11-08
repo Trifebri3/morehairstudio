@@ -138,9 +138,22 @@
                 
                 @forelse($servicesByCategory as $category => $items)
                     <div class="space-y-3">
-                        <h3 class="text-[10px] font-bold uppercase tracking-widest text-[#c9512d] bg-[#faede7] px-3 py-1 rounded-md border border-[#c9512d]/20 inline-block font-mono font-display">
-                            {{ $category }}
-                        </h3>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-[10px] font-bold uppercase tracking-widest text-[#c9512d] bg-[#faede7] px-3 py-1 rounded-md border border-[#c9512d]/20 inline-block font-mono font-display">
+                                {{ $category }}
+                            </h3>
+                            @if(!empty($categoryInfo[$category]['last_order_time']))
+                                <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded-md inline-flex items-center gap-1 {{ ($categoryInfo[$category]['is_past_today'] ?? false) ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
+                                    <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    Last Order: {{ substr($categoryInfo[$category]['last_order_time'], 0, 5) }} WIB
+                                    @if($categoryInfo[$category]['is_past_today'] ?? false)
+                                        <span class="text-rose-600 font-bold ml-0.5">(Tutup Hari Ini)</span>
+                                    @endif
+                                </span>
+                            @endif
+                        </div>
                         <div class="space-y-3 border-l-2 border-stone-200 pl-4 py-1 font-sans">
                             @foreach($items as $s)
                                 <div class="flex justify-between items-start text-xs">

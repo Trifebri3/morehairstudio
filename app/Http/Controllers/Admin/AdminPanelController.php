@@ -103,10 +103,18 @@ class AdminPanelController extends Controller
         $request->validate([
             'name' => 'required|string|min:3|max:255',
             'slug' => 'required|string|unique:service_categories,slug',
-            'description' => 'nullable|string'
+            'description' => 'nullable|string',
+            'last_order_time' => 'nullable|string|max:10'
         ]);
 
-        ServiceCategory::create($request->all());
+        $payload = [
+            'name' => $request->name,
+            'slug' => $request->slug,
+            'description' => $request->description,
+            'last_order_time' => $request->last_order_time ? substr($request->last_order_time, 0, 5) : null,
+        ];
+
+        ServiceCategory::create($payload);
         return redirect()->route('admin.services', ['tab' => 'categories'])->with('message', 'Kategori berhasil ditambahkan.');
     }
 
@@ -116,10 +124,18 @@ class AdminPanelController extends Controller
         $request->validate([
             'name' => 'required|string|min:3|max:255',
             'slug' => 'required|string|unique:service_categories,slug,' . $id,
-            'description' => 'nullable|string'
+            'description' => 'nullable|string',
+            'last_order_time' => 'nullable|string|max:10'
         ]);
 
-        $category->update($request->all());
+        $payload = [
+            'name' => $request->name,
+            'slug' => $request->slug,
+            'description' => $request->description,
+            'last_order_time' => $request->last_order_time ? substr($request->last_order_time, 0, 5) : null,
+        ];
+
+        $category->update($payload);
         return redirect()->route('admin.services', ['tab' => 'categories'])->with('message', 'Kategori berhasil diperbarui.');
     }
 
