@@ -103,7 +103,7 @@ class BookingController extends Controller
 
             $validCatIds = $categories->pluck('id')->toArray();
             $services = $services->filter(function ($s) use ($validCatIds) {
-                return in_array($s->category_id, $validCatIds);
+                return in_array($s->service_category_id, $validCatIds);
             })->values();
 
             $stylists = $stylists->filter(function ($st) {
@@ -156,6 +156,11 @@ class BookingController extends Controller
         $outlet = Outlet::find($outletId);
         $leadTimeHours = $outlet ? (int)$outlet->booking_lead_time_hours : 1;
 
+        $targetService = Service::with('category')->find($serviceId);
+        $categoryLastOrder = ($targetService && $targetService->category && !empty($targetService->category->last_order_time))
+            ? substr($targetService->category->last_order_time, 0, 5)
+            : null;
+
         $dayName = strtolower($carbonDate->format('l'));
         $outletHours = ($outlet && isset($outlet->opening_hours[$dayName])) ? $outlet->opening_hours[$dayName] : null;
         $defaultOpen = ($outletHours && isset($outletHours['open'])) ? $outletHours['open'] : '10:00';
@@ -194,6 +199,7 @@ class BookingController extends Controller
                 'is_on_leave' => $isOnLeave,
                 'start_time' => $startTime,
                 'end_time' => $endTime,
+                'last_order_time' => $categoryLastOrder,
             ];
 
             // Existing bookings for this stylist
@@ -266,6 +272,7 @@ class BookingController extends Controller
             'live_status' => $liveStatus,
             'lead_time_hours' => $leadTimeHours,
             'lead_time_minutes' => 15,
+            'category_last_order' => $categoryLastOrder,
             'server_time' => Carbon::now()->format('H:i'),
             'today_date' => Carbon::today()->toDateString()
         ]);

@@ -619,11 +619,19 @@
                                 <!-- 1. PILIH JAM SESI (BEBAS / MANUAL) - TETAP DI ATAS -->
                                 <div>
                                     <div class="flex items-center justify-between mb-2">
-                                        <label class="block text-[10px] uppercase tracking-widest text-stone-900 font-extrabold">
+                                        <label class="block text-[10px] uppercase tracking-widest text-stone-900 font-extrabold flex items-center gap-2 flex-wrap">
                                             <span x-text="isWalkIn ? '{{ $isId ? 'JAM SESI WALK-IN (OTOMATIS WAKTU SAAT INI)' : 'WALK-IN SESSION TIME (AUTOMATIC NOW)' }}' : '{{ $isId ? 'PILIH JAM SESI (BEBAS / MANUAL)' : 'CHOOSE SESSION TIME (FLEXIBLE / MANUAL)' }}'"></span>
+                                            <template x-if="selectedCategoryLastOrder">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                                    <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                    </svg>
+                                                    Maks. Last Order: <span x-text="selectedCategoryLastOrder + ' WIB'"></span>
+                                                </span>
+                                            </template>
                                         </label>
                                         <span class="text-[10px] text-stone-400 font-medium">
-                                            <span x-text="isWalkIn ? '{{ $isId ? 'Otomatis terisi waktu saat ini' : 'Auto-filled with current time' }}' : '{{ $isId ? 'Bebas pilih jam dan menit kedatangan' : 'Pick any hour & minute you prefer' }}'"></span>
+                                            <span x-text="isWalkIn ? '{{ $isId ? 'Otomatis terisi waktu saat ini' : 'Auto-filled with current time' }}' : (selectedCategoryLastOrder ? 'Batas order maksimal ' + selectedCategoryLastOrder + ' WIB' : '{{ $isId ? 'Bebas pilih jam dan menit kedatangan' : 'Pick any hour & minute you prefer' }}')"></span>
                                         </span>
                                     </div>
 
@@ -637,6 +645,7 @@
                                                    x-model="manualTime" 
                                                    @input="onManualTimeChange()"
                                                    @change="onManualTimeChange()"
+                                                   :max="selectedCategoryLastOrder || ''"
                                                    class="w-full pl-10 pr-4 py-2.5 bg-[#fafaf9] border rounded-xl text-sm font-mono font-bold transition focus:outline-none"
                                                    :class="isTimeValid ? 'border-stone-300 focus:border-[#c9512d] text-stone-900' : 'border-rose-300 text-rose-800 bg-rose-50/30'"
                                                    step="60" />
@@ -1292,10 +1301,13 @@ function bookingWizard() {
         },
         get selectedCategory() {
             if (!this.selectedService) return null;
-            return this.categories.find(c => c.id == this.selectedService.service_category_id);
+            if (this.selectedService.category) return this.selectedService.category;
+            const catId = this.selectedService.service_category_id || this.selectedService.category_id;
+            return this.categories.find(c => c.id == catId);
         },
         get selectedCategoryLastOrder() {
-            return this.selectedCategory && this.selectedCategory.last_order_time ? this.selectedCategory.last_order_time.substring(0, 5) : null;
+            const cat = this.selectedCategory;
+            return (cat && cat.last_order_time) ? cat.last_order_time.substring(0, 5) : null;
         },
         getTomorrowDateStr() {
             const tom = new Date();
@@ -1316,7 +1328,7 @@ function bookingWizard() {
         },
         isServicePastLastOrderToday(service) {
             if (!service) return false;
-            const category = this.categories.find(c => c.id == service.service_category_id);
+            const category = service.category || this.categories.find(c => c.id == (service.service_category_id || service.category_id));
             return this.isCategoryPastLastOrder(category);
         },
         isCategoryVisible(category) {
@@ -1543,14 +1555,22 @@ function bookingWizard() {
         },
 
         selectTime(time) {
+            this.manualTime = time;
             this.selectedTime = time;
-            this.step = 4;
+            this.validateManualTime();
+            if (this.isTimeValid) {
+                this.step = 4;
+            }
         },
 
         selectStylistAndSlot(stylistId, time) {
             this.selectedStylistId = stylistId;
+            this.manualTime = time;
             this.selectedTime = time;
-            this.step = 4;
+            this.validateManualTime();
+            if (this.isTimeValid) {
+                this.step = 4;
+            }
         },
 
         prevStep() {
@@ -1819,9 +1839,10 @@ function bookingWizard() {
                     this.selectedTime = this.manualTime;
                     this.isTimeValid = true;
                 } else {
-                    // If stylist is selected and has available slots, default manualTime to first available slot if not set
+                    // If stylist is selected and has available slots, default manualTime to first available slot if not set or if over last order
                     const available = this.getSelectedStylistSlots();
-                    if (available && available.length > 0 && (!this.manualTime || this.manualTime === '10:00')) {
+                    const isOverLastOrder = this.selectedCategoryLastOrder && this.manualTime && (this.manualTime > this.selectedCategoryLastOrder);
+                    if (available && available.length > 0 && (!this.manualTime || this.manualTime === '10:00' || isOverLastOrder)) {
                         this.manualTime = available[0].time;
                     }
                 }
@@ -1908,6 +1929,26 @@ function bookingWizard() {
                 return;
             }
 
+            // 0.1. Batas Jam Last Order Kategori Layanan (BERLAKU UNTUK SETIAP HARI & JAM MANUAL)
+            if (this.selectedCategoryLastOrder) {
+                const catLastOrderM = this.timeToMinutes(this.selectedCategoryLastOrder);
+                if (startM > catLastOrderM) {
+                    this.isTimeValid = false;
+                    const catName = this.selectedCategory ? this.selectedCategory.name : 'layanan ini';
+                    this.timeConflictMessage = `Batas jam order terakhir (Last Order) untuk kategori ${catName} adalah pukul ${this.selectedCategoryLastOrder} WIB. Jam sesi (${this.manualTime} WIB) tidak dapat dipesan.`;
+                    return;
+                }
+            }
+
+            // 0.2. Jika reservasi untuk hari ini dan jam sekarang sudah melewati batas Last Order kategori
+            const today = this.todayDate || new Date().toISOString().split('T')[0];
+            if (this.selectedDate === today && this.isCategoryPastLastOrder(this.selectedCategory)) {
+                this.isTimeValid = false;
+                const catName = this.selectedCategory ? this.selectedCategory.name : 'layanan ini';
+                this.timeConflictMessage = `Batas Last Order untuk kategori ${catName} hari ini telah berakhir (${this.selectedCategoryLastOrder} WIB). Silakan pilih jadwal besok atau hari berikutnya.`;
+                return;
+            }
+
             // 1. Check working hours
             const wh = this.workingHours[stylistId];
             if (wh) {
@@ -1920,7 +1961,10 @@ function bookingWizard() {
                 }
                 const workStartM = this.timeToMinutes(wh.start_time);
                 const workEndM = this.timeToMinutes(wh.end_time);
-                const latestAllowedM = workEndM - 45; // Toleransi: sisa waktu minimal 45 menit sebelum tutup
+                let latestAllowedM = workEndM - 45; // Toleransi: sisa waktu minimal 45 menit sebelum tutup
+                if (this.selectedCategoryLastOrder) {
+                    latestAllowedM = Math.min(latestAllowedM, this.timeToMinutes(this.selectedCategoryLastOrder));
+                }
 
                 if (startM < workStartM) {
                     this.isTimeValid = false;
@@ -1931,7 +1975,7 @@ function bookingWizard() {
                 if (startM > latestAllowedM) {
                     this.isTimeValid = false;
                     const maxOrderTime = this.minutesToTime(latestAllowedM);
-                    this.timeConflictMessage = `${stylistName} tutup pukul ${wh.end_time} WIB. Pemesanan membutuhkan sisa waktu minimal 45 menit sebelum tutup (order terakhir maksimal pukul ${maxOrderTime} WIB).`;
+                    this.timeConflictMessage = `${stylistName} order terakhir maksimal pukul ${maxOrderTime} WIB.`;
                     return;
                 }
             }
