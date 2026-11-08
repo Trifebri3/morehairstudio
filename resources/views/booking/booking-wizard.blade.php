@@ -1981,7 +1981,6 @@ function bookingWizard() {
             }
 
             // 2. Check past time and lead time if today (strictly 15 minutes for online booking)
-            const today = this.todayDate || new Date().toISOString().split('T')[0];
             if (this.selectedDate === today) {
                 const now = new Date();
                 const nowMinutes = now.getHours() * 60 + now.getMinutes();
