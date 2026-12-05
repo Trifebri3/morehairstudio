@@ -19,6 +19,8 @@
         body { font-family: 'Inter', sans-serif; }
         .font-display { font-family: 'Syne', sans-serif; }
     </style>
+
+    @include('partials.meta-pixel')
 </head>
 <body class="bg-white min-h-screen flex items-center justify-center p-4 sm:p-6 text-stone-900">
     <div class="max-w-md w-full bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">

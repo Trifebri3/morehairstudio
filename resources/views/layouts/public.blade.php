@@ -139,7 +139,8 @@
         /* ── Smooth scroll ── */
         html { scroll-behavior: smooth; }
     </style>
-    
+
+    @include('partials.meta-pixel')
 </head>
 <body class="bg-[#fafaf9] text-stone-900 min-h-screen flex flex-col antialiased pb-20 md:pb-0 font-sans">
 

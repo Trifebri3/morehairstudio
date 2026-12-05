@@ -13,6 +13,8 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+        @include('partials.meta-pixel')
     </head>
     <body class="font-sans text-gray-900 antialiased selection:bg-brand-500 selection:text-white">
         <div class="min-h-screen flex flex-col justify-between items-center bg-[#fafaf9] relative overflow-hidden py-12 px-4 sm:px-6 lg:px-8">
