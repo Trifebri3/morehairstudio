@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin')
+@extends('layouts.admin')
 
 @section('page_title')
     Outlet Admin Panel - {{ auth()->user()->outlet ? auth()->user()->outlet->name : 'Studio' }}
@@ -15,31 +15,31 @@
             </p>
         </div>
         <div class="mt-4 md:mt-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <a href="{{ route('tablet.styscreen') }}" target="_blank" class="flex items-center justify-center px-5 py-2.5 bg-[#0A3D91] text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-blue-800 transition shadow-sm">
+            <a href="{{ route('tablet.styscreen') }}" target="_blank" class="flex items-center justify-center px-5 py-2.5 bg-[#0A3D91] text-white text-xs sm:text-sm font-semibold rounded-xl hover:bg-[#082f70] transition shadow-xs">
                 <svg class="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
-                Buka Styscreen Kasir
+                Buka Layar Kasir (Styscreen)
             </a>
-            <div class="text-xxs font-mono uppercase tracking-widest text-[#0A3D91] font-extrabold bg-blue-50 border border-blue-100 px-4 py-2 rounded-xl text-center">
-                <span>Outlet Scoped Access</span>
+            <div class="text-xs text-[#0A3D91] font-semibold bg-blue-50 border border-blue-200 px-4 py-2.5 rounded-xl text-center">
+                <span>Akses Khusus Cabang</span>
             </div>
         </div>
     </div>
 
     <!-- Scoped Stats Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
         <!-- Revenue Card -->
-        <x-ui.card subtitle="Outlet Revenue" title="Rp {{ number_format($totalRevenue, 0, ',', '.') }}">
-            <div class="flex items-center space-x-1.5 mt-2 text-[10px] text-green-600 font-extrabold uppercase tracking-wide">
-                <span>Sum of completed net payments at this studio</span>
+        <x-ui.card subtitle="Pendapatan Cabang" title="Rp {{ number_format($totalRevenue, 0, ',', '.') }}">
+            <div class="flex items-center space-x-1.5 mt-1 text-xs text-emerald-700 font-medium">
+                <span>Akumulasi pembayaran bersih selesai di cabang ini</span>
             </div>
         </x-ui.card>
 
         <!-- Bookings Card -->
-        <x-ui.card subtitle="Outlet Bookings" title="{{ $totalBookings }}">
-            <div class="flex items-center space-x-1.5 mt-2 text-[10px] text-stone-450 font-extrabold uppercase tracking-wide">
-                <span>Total online and walk-in appointments</span>
+        <x-ui.card subtitle="Total Reservasi Cabang" title="{{ number_format($totalBookings, 0, ',', '.') }}">
+            <div class="flex items-center space-x-1.5 mt-1 text-xs text-slate-500 font-medium">
+                <span>Total pesanan online dan datang langsung di cabang ini</span>
             </div>
         </x-ui.card>
     </div>

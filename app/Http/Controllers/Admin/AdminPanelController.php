@@ -10,6 +10,7 @@ use App\Domains\Customer\Models\Customer;
 use App\Domains\Promotion\Models\Promotion;
 use App\Domains\WhatsApp\Models\WhatsAppMessage;
 use App\Domains\POS\Models\PosTransaction;
+use App\Domains\Booking\Models\Booking;
 use App\Domains\Outlet\Models\Outlet;
 use App\Models\User;
 use App\Services\AccountDeletionService;
@@ -1224,6 +1225,18 @@ class AdminPanelController extends Controller
         // Dynamic Source breakdown
         $sourceBreakdown = $customerList->groupBy('first_acquisition_source')->map->count()->toArray();
 
+        // Paginate customer list (15 per page) so large CRM databases never overload DOM/server
+        $crmPerPage = 15;
+        $crmCurrentPage = max(1, (int) $request->get('page', 1));
+        $customerValues = $customerList->values();
+        $customerList = new \Illuminate\Pagination\LengthAwarePaginator(
+            $customerValues->forPage($crmCurrentPage, $crmPerPage)->values(),
+            $customerValues->count(),
+            $crmPerPage,
+            $crmCurrentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
         // Selected Customer Details Timeline
         $selectedCustomerId = $request->get('customer_id');
         $selectedCustomer = null;
@@ -1235,8 +1248,8 @@ class AdminPanelController extends Controller
             $selectedCustomer->behavior = \App\Domains\CRM\Services\CRMAnalyticsService::getBehavior($selectedCustomer);
             $selectedCustomer->rfm = \App\Domains\CRM\Services\RFMService::analyze($selectedCustomer);
 
-            // Fetch customer timeline activities
-            $timeline = $selectedCustomer->activities()->orderBy('event_date', 'desc')->get();
+            // Fetch customer timeline activities (bounded to latest 30 for fast rendering)
+            $timeline = $selectedCustomer->activities()->orderBy('event_date', 'desc')->limit(30)->get();
         }
 
         $outlets = Outlet::all();
@@ -1726,10 +1739,16 @@ class AdminPanelController extends Controller
     public function transactions(Request $request)
     {
         Gate::authorize('pos.view');
-        
-        $search = $request->get('search', '');
+
+        $activeTab = $request->get('tab', 'bookings');
+        if (!in_array($activeTab, ['bookings', 'pos'], true)) {
+            $activeTab = 'bookings';
+        }
+
+        $search = trim((string) $request->get('search', ''));
         $filterOutlet = $request->get('filterOutlet', '');
         $filterPaymentMethod = $request->get('filterPaymentMethod', '');
+        $filterStatus = $request->get('filterStatus', '');
         $dateFrom = $request->get('dateFrom', '');
         $dateTo = $request->get('dateTo', '');
 
@@ -1737,45 +1756,229 @@ class AdminPanelController extends Controller
             $filterOutlet = auth()->user()->outlet_id;
         }
 
-        $query = PosTransaction::with(['customer', 'outlet']);
+        $outlets = Outlet::all();
 
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('transaction_number', 'like', '%' . $search . '%')
-                  ->orWhereHas('customer', function ($c) use ($search) {
-                      $c->where('name', 'like', '%' . $search . '%');
-                  });
+        // 1. Unified End-to-End Booking Transactions Query (paginated)
+        $bookingQuery = Booking::with([
+            'customer',
+            'outlet',
+            'stylist.user',
+            'items.service',
+            'payments',
+            'statusHistories',
+            'whatsappMessages',
+            'emailLogs',
+            'ticket',
+            'posTransaction',
+        ]);
+
+        if ($search !== '') {
+            $bookingQuery->where(function ($q) use ($search) {
+                $q->where('booking_code', 'like', '%' . $search . '%')
+                    ->orWhereHas('customer', function ($c) use ($search) {
+                        $c->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('phone', 'like', '%' . $search . '%');
+                    })
+                    ->orWhereHas('stylist', function ($s) use ($search) {
+                        $s->where('name', 'like', '%' . $search . '%');
+                    });
             });
         }
 
         if ($filterOutlet) {
-            $query->where('outlet_id', $filterOutlet);
+            $bookingQuery->where('outlet_id', $filterOutlet);
         }
 
-        if ($filterPaymentMethod) {
-            $query->where('payment_method', $filterPaymentMethod);
+        if ($filterStatus !== '') {
+            $bookingQuery->where('status', $filterStatus);
         }
 
-        if ($dateFrom) {
-            $query->whereDate('completed_at', '>=', $dateFrom);
-        }
-        if ($dateTo) {
-            $query->whereDate('completed_at', '<=', $dateTo);
+        if ($filterPaymentMethod !== '') {
+            $bookingQuery->whereHas('payments', function ($p) use ($filterPaymentMethod) {
+                $p->where('payment_method', $filterPaymentMethod);
+            });
         }
 
-        $transactions = $query->latest()->paginate(15)->withQueryString();
-        $outlets = Outlet::all();
+        if ($dateFrom !== '') {
+            $bookingQuery->whereDate('booking_date', '>=', $dateFrom);
+        }
+        if ($dateTo !== '') {
+            $bookingQuery->whereDate('booking_date', '<=', $dateTo);
+        }
+
+        // KPI aggregates scoped to the exact same filter
+        $kpiBase = clone $bookingQuery;
+        $kpiSummary = [
+            'total_orders' => (clone $kpiBase)->count(),
+            'completed_orders' => (clone $kpiBase)->where('status', 'completed')->count(),
+            'checked_in_orders' => (clone $kpiBase)->whereIn('status', ['checked_in', 'pending_completion_approval'])->count(),
+            'completed_revenue' => (float) (clone $kpiBase)->where('status', 'completed')->sum('net_amount'),
+        ];
+
+        $bookingTransactions = $bookingQuery
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(15, ['*'], 'bookings_page')
+            ->withQueryString();
+
+        $bookingAnalytics = [];
+        foreach ($bookingTransactions as $b) {
+            $bookingAnalytics[$b->id] = \App\Domains\Booking\Services\BookingLifecycleWaService::analyzeBooking($b);
+        }
+
+        $selectedBooking = null;
+        $selectedBookingAnalysis = null;
+        if ($request->filled('view_booking')) {
+            $selectedBooking = Booking::with([
+                'customer',
+                'outlet',
+                'stylist.user',
+                'items.service',
+                'payments',
+                'statusHistories',
+                'whatsappMessages',
+                'emailLogs',
+                'ticket',
+                'posTransaction',
+            ])->find($request->integer('view_booking'));
+
+            if ($selectedBooking && auth()->user()->role === 'outlet_admin' && $selectedBooking->outlet_id != auth()->user()->outlet_id) {
+                $selectedBooking = null;
+            }
+            if ($selectedBooking) {
+                $selectedBookingAnalysis = \App\Domains\Booking\Services\BookingLifecycleWaService::analyzeBooking($selectedBooking);
+            }
+        }
+
+        // 2. Standalone POS Cashier Transactions Query (paginated)
+        $posQuery = PosTransaction::with(['customer', 'outlet', 'booking']);
+
+        if ($search !== '') {
+            $posQuery->where(function ($q) use ($search) {
+                $q->where('transaction_number', 'like', '%' . $search . '%')
+                    ->orWhereHas('customer', function ($c) use ($search) {
+                        $c->where('name', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        if ($filterOutlet) {
+            $posQuery->where('outlet_id', $filterOutlet);
+        }
+
+        if ($filterPaymentMethod !== '') {
+            $posQuery->where('payment_method', $filterPaymentMethod);
+        }
+
+        if ($dateFrom !== '') {
+            $posQuery->whereDate('completed_at', '>=', $dateFrom);
+        }
+        if ($dateTo !== '') {
+            $posQuery->whereDate('completed_at', '<=', $dateTo);
+        }
+
+        $posCount = (clone $posQuery)->count();
+        $transactions = $posQuery->latest()->paginate(15, ['*'], 'pos_page')->withQueryString();
 
         $selectedTransaction = null;
-        if ($request->has('view_tx')) {
+        if ($request->filled('view_tx')) {
             $selectedTransaction = PosTransaction::with(['customer', 'outlet', 'items.service', 'items.product', 'stylist'])
-                ->find($request->view_tx);
+                ->find($request->integer('view_tx'));
         }
 
         return view('admin.transactions', compact(
-            'transactions', 'outlets', 'search', 'filterOutlet', 'filterPaymentMethod',
-            'dateFrom', 'dateTo', 'selectedTransaction'
+            'activeTab',
+            'bookingTransactions',
+            'bookingAnalytics',
+            'kpiSummary',
+            'selectedBooking',
+            'selectedBookingAnalysis',
+            'transactions',
+            'posCount',
+            'outlets',
+            'search',
+            'filterOutlet',
+            'filterPaymentMethod',
+            'filterStatus',
+            'dateFrom',
+            'dateTo',
+            'selectedTransaction'
         ));
+    }
+
+    /**
+     * One-click send / resend of one of the 3 mandatory Customer WhatsApp stages
+     * ('ticket', 'confirm', 'thanks') from the End-to-End Transactions page.
+     */
+    public function sendBookingWhatsAppStage(Request $request, $id, string $stage)
+    {
+        Gate::authorize('pos.view');
+
+        if (!in_array($stage, ['ticket', 'confirm', 'thanks'], true)) {
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => 'Tahap chat WhatsApp tidak valid.'], 422)
+                : back()->with('error', 'Tahap chat WhatsApp tidak valid.');
+        }
+
+        $booking = Booking::with(['customer', 'outlet', 'stylist', 'items.service', 'ticket'])->findOrFail($id);
+
+        if (auth()->user()->role === 'outlet_admin' && $booking->outlet_id != auth()->user()->outlet_id) {
+            abort(403);
+        }
+
+        // If sending Confirmation while booking is still pending, confirm the booking record as well
+        if ($stage === 'confirm' && $booking->status === 'pending') {
+            $booking->update(['status' => 'confirmed']);
+            \App\Domains\Booking\Models\BookingStatusHistory::create([
+                'booking_id' => $booking->id,
+                'status' => 'confirmed',
+                'changed_by' => auth()->id(),
+                'reason' => 'Dikonfirmasi saat pengiriman Chat Konfirmasi WA dari Riwayat Transaksi.',
+            ]);
+        }
+
+        $result = \App\Domains\Booking\Services\BookingLifecycleWaService::sendStage($booking, $stage);
+
+        if ($request->expectsJson()) {
+            return response()->json($result, $result['success'] ? 200 : 422);
+        }
+
+        return $result['success']
+            ? back()->with('message', $result['message'])
+            : back()->with('error', $result['message']);
+    }
+
+    /**
+     * Record Check-In or Completion directly from End-to-End Transactions so
+     * checked_in_at and service_end_at are always accurately captured.
+     */
+    public function recordBookingLifecycle(Request $request, $id, string $action)
+    {
+        Gate::authorize('pos.view');
+
+        $booking = Booking::with(['items.service', 'payments', 'customer', 'outlet', 'stylist'])->findOrFail($id);
+
+        if (auth()->user()->role === 'outlet_admin' && $booking->outlet_id != auth()->user()->outlet_id) {
+            abort(403);
+        }
+
+        try {
+            if ($action === 'checkin') {
+                $checkInAction = app(\App\Domains\Booking\Actions\CheckInBooking::class);
+                $checkInAction->execute($booking, (int) $booking->outlet_id, auth()->id());
+                return back()->with('message', "Check-In untuk {$booking->booking_code} berhasil direkam pada " . now()->format('H:i') . " WIB.");
+            }
+
+            if ($action === 'complete') {
+                $completeAction = app(\App\Domains\Booking\Actions\CompleteBooking::class);
+                $completeAction->execute($booking, auth()->id());
+                return back()->with('message', "Layanan {$booking->booking_code} ditandai Selesai pada " . now()->format('H:i') . " WIB (Chat Terima Kasih otomatis diproses).");
+            }
+
+            return back()->with('error', 'Aksi lifecycle tidak dikenali.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal memperbarui status: ' . $e->getMessage());
+        }
     }
 
     public function refundTransaction($id)

@@ -15,7 +15,7 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::with('outlet')->latest()->get();
+        $users = User::with('outlet')->latest()->paginate(15)->withQueryString();
 
         return view('admin.users.index', compact('users'));
     }

@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         \Illuminate\Support\Facades\Event::subscribe(\App\Domains\System\Listeners\CommunicationListener::class);
+        \Illuminate\Support\Facades\Event::subscribe(\App\Listeners\SecurityAuthEventListener::class);
 
         // Load settings from database dynamically
         try {

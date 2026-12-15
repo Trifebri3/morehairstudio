@@ -9,7 +9,19 @@ class CompleteBooking
 {
     public function execute(Booking $booking, ?int $userId = null): Booking
     {
-        $booking->update(['status' => 'completed']);
+        $completedAt = now();
+        $updatePayload = [
+            'status' => 'completed',
+            'service_end_at' => $completedAt,
+        ];
+
+        // Compute actual service duration if customer already checked in
+        if ($booking->checked_in_at) {
+            $actualMinutes = max(1, (int) $booking->checked_in_at->diffInMinutes($completedAt));
+            $updatePayload['service_duration_minutes'] = $actualMinutes;
+        }
+
+        $booking->update($updatePayload);
 
         // Auto pay pending payments at completion
         foreach ($booking->payments as $payment) {

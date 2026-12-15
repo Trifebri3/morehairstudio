@@ -1,40 +1,266 @@
 @import './app.css';
 
-/* Core light theme variables and body override */
-body {
-    background-color: #ffffff !important; /* Pure white background */
-    color: #1c1917 !important; /* Dark charcoal text */
+/* ============================================================================
+   ADMIN & SUPER ADMIN — HCD (Human-Centered Design) CLEAN UI SYSTEM
+   - Standard, neutral, highly legible UI typography (Inter / System Sans)
+   - Scoped via body.admin-shell so public marketing brand fonts remain untouched
+   ============================================================================ */
+
+:root {
+    --admin-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --admin-font-code: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --admin-bg: #f8fafc;
+    --admin-surface: #ffffff;
+    --admin-border: #e2e8f0;
+    --admin-text: #0f172a;
+    --admin-text-muted: #64748b;
+    --admin-primary: #0A3D91;
+    --admin-primary-hover: #082f70;
+    --admin-accent: #c9512d;
 }
 
-/* Premium white glassmorphism overrides */
-.glass-panel {
-    background: rgba(255, 255, 255, 0.95) !important; /* Translucent white */
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-    border: 1px solid rgba(231, 229, 228, 0.8) !important; /* Stone-200 translucent */
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03) !important;
+/* Override app.css brand display & mono font rules inside Admin & Super Admin */
+html:has(body.admin-shell),
+body.admin-shell {
+    font-family: var(--admin-font-sans) !important;
+    background-color: var(--admin-bg) !important;
+    color: var(--admin-text) !important;
+    letter-spacing: -0.005em !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
-.glass-panel:hover {
-    border-color: rgba(10, 61, 145, 0.2) !important; /* Premium brand blue hover glow */
-    box-shadow: 0 10px 30px -10px rgba(10, 61, 145, 0.05) !important;
+body.admin-shell *,
+body.admin-shell *::before,
+body.admin-shell *::after,
+body.admin-shell h1,
+body.admin-shell h2,
+body.admin-shell h3,
+body.admin-shell h4,
+body.admin-shell h5,
+body.admin-shell h6,
+body.admin-shell .font-display,
+body.admin-shell .font-headline,
+body.admin-shell .font-sans,
+body.admin-shell .font-mono,
+body.admin-shell [class*="font-mono"],
+body.admin-shell [class*="text-2xl"],
+body.admin-shell [class*="text-3xl"],
+body.admin-shell [class*="text-4xl"],
+body.admin-shell [class*="text-5xl"],
+body.admin-shell input,
+body.admin-shell textarea,
+body.admin-shell select,
+body.admin-shell button {
+    font-family: var(--admin-font-sans) !important;
 }
 
-/* Custom light scrollbars */
-::-webkit-scrollbar-track {
-    background: #ffffff !important;
+/* Keep crisp tabular figures for numbers, prices, codes, and dates */
+body.admin-shell .font-mono,
+body.admin-shell [class*="font-mono"],
+body.admin-shell .tabular-nums {
+    font-variant-numeric: tabular-nums !important;
+    letter-spacing: 0 !important;
 }
 
-::-webkit-scrollbar-thumb {
-    background: #e7e5e4 !important; /* Stone-200 */
-    border-radius: 3px;
+/* Reserve actual monospace strictly for technical code/terminal blocks */
+body.admin-shell code,
+body.admin-shell kbd,
+body.admin-shell samp,
+body.admin-shell pre,
+body.admin-shell .it-terminal {
+    font-family: var(--admin-font-code) !important;
 }
 
-::-webkit-scrollbar-thumb:hover {
-    background: #0a3d91 !important; /* Brand Blue */
+/* Normalize headings letter-spacing for clean readability */
+body.admin-shell h1,
+body.admin-shell h2,
+body.admin-shell h3,
+body.admin-shell h4 {
+    letter-spacing: -0.015em !important;
 }
 
-/* Row hovers for listings */
-.table-row-hover:hover {
-    background-color: rgba(245, 245, 244, 0.7) !important; /* Stone-100 hover */
+/* ============================================================================
+   LEGACY UTILITY COMPATIBILITY (fixes non-standard Tailwind classes used in views)
+   ============================================================================ */
+body.admin-shell .text-xxs {
+    font-size: 0.75rem !important;
+    line-height: 1rem !important;
+}
+body.admin-shell .text-stone-450 {
+    color: #64748b !important;
+}
+body.admin-shell .text-stone-850 {
+    color: #0f172a !important;
+}
+body.admin-shell .text-red-450,
+body.admin-shell .text-red-650 {
+    color: #dc2626 !important;
+}
+body.admin-shell .border-red-550 {
+    border-color: #ef4444 !important;
+}
+body.admin-shell .bg-stone-150 {
+    background-color: #e2e8f0 !important;
+}
+body.admin-shell .shadow-2xs {
+    box-shadow: 0 1px 1px rgba(15, 23, 42, 0.03);
+}
+body.admin-shell .shadow-xs {
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+/* ============================================================================
+   HCD SURFACES, CARDS, FOCUS STATES & SCROLLBARS
+   ============================================================================ */
+body.admin-shell .glass-panel {
+    background: var(--admin-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--admin-border) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+body.admin-shell .glass-panel:hover {
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.07) !important;
+}
+
+/* Accessible focus ring (WCAG / HCD keyboard navigation) */
+body.admin-shell a:focus-visible,
+body.admin-shell button:focus-visible,
+body.admin-shell input:focus-visible,
+body.admin-shell select:focus-visible,
+body.admin-shell textarea:focus-visible {
+    outline: 2px solid var(--admin-primary);
+    outline-offset: 2px;
+}
+
+/* Sidebar navigation styling */
+.admin-nav-group-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    padding: 0 12px;
+    margin-bottom: 6px;
+    margin-top: 16px;
+}
+.admin-nav-group-label:first-child {
+    margin-top: 4px;
+}
+
+.admin-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #475569;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.admin-nav-link:hover {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+.admin-nav-link.is-active {
+    background-color: #eff6ff;
+    color: #0A3D91;
+    font-weight: 600;
+}
+.admin-nav-link svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    stroke-width: 1.85;
+    color: #94a3b8;
+    transition: color 0.15s ease;
+}
+.admin-nav-link:hover svg {
+    color: #334155;
+}
+.admin-nav-link.is-active svg {
+    color: #0A3D91;
+}
+
+/* Dedicated IT Technical Mode dark sidebar styles */
+.it-sidebar {
+    background-color: #0f172a !important;
+    border-right-color: #1e293b !important;
+    color: #e2e8f0 !important;
+}
+.it-sidebar .admin-nav-group-label {
+    color: #64748b;
+}
+.it-sidebar .admin-nav-link {
+    color: #cbd5e1;
+}
+.it-sidebar .admin-nav-link svg {
+    color: #64748b;
+}
+.it-sidebar .admin-nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #f8fafc;
+}
+.it-sidebar .admin-nav-link:hover svg {
+    color: #e2e8f0;
+}
+.it-sidebar .admin-nav-link.is-active {
+    background-color: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+    font-weight: 600;
+}
+.it-sidebar .admin-nav-link.is-active svg {
+    color: #34d399;
+}
+
+/* Subtle clean scrollbars */
+body.admin-shell ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+body.admin-shell ::-webkit-scrollbar-track {
+    background: transparent;
+}
+body.admin-shell ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+}
+body.admin-shell ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Row hovers for data tables */
+body.admin-shell .table-row-hover:hover {
+    background-color: #f8fafc !important;
+}
+
+/* Fluid mobile & tablet rendering optimizations */
+html:has(body.admin-shell),
+body.admin-shell {
+    overflow-x: clip;
+}
+body.admin-shell .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+@media (max-width: 768px) {
+    body.admin-shell button,
+    body.admin-shell a.admin-nav-link {
+        min-height: 40px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.admin-shell *,
+    body.admin-shell *::before,
+    body.admin-shell *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
 }

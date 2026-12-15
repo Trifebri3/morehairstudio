@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
@@ -117,11 +117,13 @@
     <div class="ticket-container">
         <div class="header">
             @php
-                $logoPath = public_path('logo/logo.png');
-                $logoData = file_exists($logoPath) ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath)) : null;
+                $pdfLogoPath = public_path('logo/logo-pdf.jpg');
+                $logoData = file_exists($pdfLogoPath)
+                    ? 'data:image/jpeg;base64,' . base64_encode(file_get_contents($pdfLogoPath))
+                    : null;
             @endphp
             @if($logoData)
-                <img src="{{ $logoData }}" alt="MORE Hair Studio" style="height: 38px; margin: 0 auto 8px auto; display: block;" />
+                <img src="{{ $logoData }}" alt="MORE Hair Studio" style="height: 36px; margin: 0 auto 8px auto; display: block;" />
             @else
                 <h1 class="font-display">MORE HAIR STUDIO</h1>
             @endif
@@ -151,7 +153,11 @@
             </div>
             <div class="detail-row">
                 <span class="detail-label">Waktu Sesi:</span>
-                <span class="detail-value" style="font-family: monospace;">{{ substr($booking->booking_date, 11, 5) ?: 'Sesuai Jadwal' }}</span>
+                @php
+                    $firstSlot = is_iterable($items) ? collect($items)->first() : null;
+                    $slotTimeStr = ($firstSlot && !empty($firstSlot->start_time)) ? substr($firstSlot->start_time, 0, 5) . ' WIB' : 'Sesuai Jadwal';
+                @endphp
+                <span class="detail-value" style="font-family: monospace;">{{ $slotTimeStr }}</span>
             </div>
             @if($stylist)
                 <div class="detail-row">

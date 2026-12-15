@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController;
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::delete('/bookings/{id}', [DashboardController::class, 'destroyBooking'])->name('bookings.destroy');
     Route::get('/outlets', [\App\Http\Controllers\Admin\OutletController::class, 'index'])->name('outlets');
     Route::post('/outlets', [\App\Http\Controllers\Admin\OutletController::class, 'store'])->name('outlets.store');
     Route::put('/outlets/{id}', [\App\Http\Controllers\Admin\OutletController::class, 'update'])->name('outlets.update');
@@ -62,6 +63,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/pos/checkout', [\App\Http\Controllers\Admin\PosController::class, 'checkout'])->name('pos.checkout');
 
     Route::get('/transactions', [\App\Http\Controllers\Admin\AdminPanelController::class, 'transactions'])->name('transactions');
+    Route::post('/transactions/booking/{id}/send-wa/{stage}', [\App\Http\Controllers\Admin\AdminPanelController::class, 'sendBookingWhatsAppStage'])->name('transactions.booking.send-wa');
+    Route::post('/transactions/booking/{id}/lifecycle/{action}', [\App\Http\Controllers\Admin\AdminPanelController::class, 'recordBookingLifecycle'])->name('transactions.booking.lifecycle');
     Route::post('/transactions/{id}/refund', [\App\Http\Controllers\Admin\AdminPanelController::class, 'refundTransaction'])->name('transactions.refund');
     Route::get('/whatsapp', [\App\Http\Controllers\Admin\WhatsAppController::class, 'index'])->name('whatsapp');
     Route::post('/whatsapp/toggle', [\App\Http\Controllers\Admin\WhatsAppController::class, 'toggleChannel'])->name('whatsapp.toggle');
@@ -95,4 +98,22 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/database-backup/download/{filename}', [\App\Http\Controllers\Admin\DatabaseBackupController::class, 'download'])->name('database-backup.download');
     Route::delete('/database-backup/{filename}', [\App\Http\Controllers\Admin\DatabaseBackupController::class, 'destroy'])->name('database-backup.destroy');
     Route::post('/database-backup/restore', [\App\Http\Controllers\Admin\DatabaseBackupController::class, 'restore'])->name('database-backup.restore');
+
+    // Hidden IT Technical Diagnostics & Isolated Sandbox Console (Super Admin Only)
+    Route::prefix('_it-console')->name('it-console.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\ItConsoleController::class, 'index'])->name('index');
+        Route::get('/enter', [\App\Http\Controllers\Admin\ItConsoleController::class, 'enterItMode'])->name('enter');
+        Route::get('/exit', [\App\Http\Controllers\Admin\ItConsoleController::class, 'exitItMode'])->name('exit');
+        Route::post('/whatsapp/probe', [\App\Http\Controllers\Admin\ItConsoleController::class, 'probeWhatsApp'])->name('whatsapp.probe');
+        Route::post('/whatsapp/test', [\App\Http\Controllers\Admin\ItConsoleController::class, 'sendWhatsAppTest'])->name('whatsapp.test');
+        Route::post('/eticket/test', [\App\Http\Controllers\Admin\ItConsoleController::class, 'sendEticketTest'])->name('eticket.test');
+        Route::post('/system/probe', [\App\Http\Controllers\Admin\ItConsoleController::class, 'probeSystem'])->name('system.probe');
+        Route::post('/backup/run', [\App\Http\Controllers\Admin\ItConsoleController::class, 'runBackupNow'])->name('backup.run');
+        Route::get('/security-events', [\App\Http\Controllers\Admin\ItConsoleController::class, 'securityEvents'])->name('security-events');
+        Route::get('/activity-logs', [\App\Http\Controllers\Admin\ItConsoleController::class, 'activityLogs'])->name('activity-logs');
+        Route::get('/telemetry', [\App\Http\Controllers\Admin\ItConsoleController::class, 'telemetryData'])->name('telemetry');
+        Route::post('/smtp/probe', [\App\Http\Controllers\Admin\ItConsoleController::class, 'probeSmtp'])->name('smtp.probe');
+        Route::post('/smtp/test', [\App\Http\Controllers\Admin\ItConsoleController::class, 'sendSmtpTest'])->name('smtp.test');
+        Route::get('/logs', [\App\Http\Controllers\Admin\ItConsoleController::class, 'readLogs'])->name('logs');
+    });
 });

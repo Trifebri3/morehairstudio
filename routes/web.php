@@ -15,6 +15,10 @@ Route::get('/outlets/{slug}', [\App\Http\Controllers\PublicController::class, 'o
 Route::get('/terms', [\App\Http\Controllers\PublicController::class, 'terms'])->name('terms');
 Route::get('/privacy', [\App\Http\Controllers\PublicController::class, 'privacy'])->name('privacy');
 
+// Verified Customer Satisfaction Review & Testimonial (Auto-Syncs to Website)
+Route::get('/review/{token}', [\App\Http\Controllers\Public\ReviewController::class, 'show'])->name('review.show');
+Route::post('/review/{token}', [\App\Http\Controllers\Public\ReviewController::class, 'store'])->middleware('throttle:15,1')->name('review.store');
+
 // Scoped Dashboard redirection logic based on user roles
 Route::get('dashboard', function () {
     $user = auth()->user();
@@ -57,6 +61,11 @@ require __DIR__.'/auth.php';
 
 
 
+// First-Party Consent & Customer Behavioral Telemetry Endpoint
+Route::post('/_telemetry/event', [\App\Http\Controllers\TelemetryController::class, 'record'])
+    ->middleware('throttle:120,1')
+    ->name('telemetry.record');
+
 // Locale switching
 Route::get('locale/{locale}', function ($locale) {
     if (in_array($locale, ['id', 'en'])) {
@@ -88,12 +97,14 @@ Route::get('/impersonate/stop', function () {
     return redirect()->route('dashboard');
 })->middleware(['auth'])->name('impersonate.stop');
 
-// Dynamic XML Sitemap for Search Engines (Google, Bing, etc.)
+// Dynamic XML Sitemap & GEO AI Discovery (llms.txt / llms-full.txt)
 Route::get('/sitemap.xml', [\App\Http\Controllers\PublicController::class, 'sitemap'])->name('sitemap');
+Route::get('/llms.txt', [\App\Http\Controllers\PublicController::class, 'llmsTxt'])->name('llms.txt');
+Route::get('/llms-full.txt', [\App\Http\Controllers\PublicController::class, 'llmsFullTxt'])->name('llms.full.txt');
 
 // Hair Artist / Stylist Direct Public Profile & Instant Booking
 Route::get('/artist/{stylistSlug}', [\App\Http\Controllers\PublicController::class, 'stylistProfile'])->name('stylist.public.profile.alias');
 Route::get('/{stylistSlug}', [\App\Http\Controllers\PublicController::class, 'stylistProfile'])
-    ->where('stylistSlug', '^(?!(admin|outlet|tablet|booking|api|dashboard|profile|password|stylist|locale|impersonate|storage|favicon\.ico|robots\.txt|sitemap\.xml)).*$')
+    ->where('stylistSlug', '^(?!(admin|outlet|tablet|booking|api|dashboard|profile|password|stylist|locale|impersonate|storage|_telemetry|favicon\.ico|robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt)).*$')
     ->name('stylist.public.profile');
 

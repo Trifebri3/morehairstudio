@@ -1,16 +1,46 @@
-# MORE Hair Studio - Search Engine Crawling Directives
+# MORE Hair Studio Bandung — Search Engine, Answer Engine & AI Crawler Directives
 User-agent: *
 Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /outlet
 Disallow: /stylist
+Disallow: /tablet
 Disallow: /dashboard
 Disallow: /profile
 Disallow: /password
 Disallow: /impersonate
 Disallow: /api/
+Disallow: /_telemetry/
+Disallow: /booking/success/
+Disallow: /booking/ticket/
 
-# XML Sitemaps
+# Explicitly Welcome AI & Generative Search Crawlers (GEO / AEO)
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+# Production XML Sitemap & LLMs Discovery
 Sitemap: https://defineyoumore.com/sitemap.xml
 Sitemap: https://morehairstudio.com/sitemap.xml
-Sitemap: http://localhost:8000/sitemap.xml

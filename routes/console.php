@@ -63,35 +63,13 @@ Schedule::call(function () {
     }
 })->hourly();
 
-// Check-in Reminder Job (runs every 10 minutes)
-Schedule::call(function () {
-    $bookings = Booking::where('status', 'confirmed')
-        ->whereDate('booking_date', Carbon::today())
-        ->with('items')
-        ->get();
+// Automated 20-Minute Pre-Check-In WhatsApp Confirmation (runs every minute, idempotent per booking)
+Artisan::command('bookings:send-checkin-reminders', function () {
+    $res = \App\Domains\Booking\Services\BookingLifecycleWaService::dispatchUpcomingCheckinReminders(20);
+    $this->info("T-20m Check-in WA Confirmation: checked={$res['checked']} sent={$res['sent']} skipped={$res['skipped']} failed={$res['failed']}");
+})->purpose('Send automatic WhatsApp attendance confirmation 20 minutes before scheduled check-in');
 
-    foreach ($bookings as $booking) {
-        $item = $booking->items->first();
-        if (!$item) {
-            continue;
-        }
-
-        $bookingTime = Carbon::parse($booking->booking_date->format('Y-m-d') . ' ' . $item->start_time);
-        $diff = Carbon::now()->diffInMinutes($bookingTime, false);
-
-        // Send check-in reminder 15 minutes or less before booking time
-        if ($diff > 0 && $diff <= 15) {
-            $alreadySent = Illuminate\Support\Facades\DB::table('whatsapp_messages')
-                ->where('booking_id', $booking->id)
-                ->where('template_name', 'booking_check_in_reminder')
-                ->exists();
-
-            if (!$alreadySent) {
-                $booking->customer->notify(new \App\Notifications\BookingCheckInReminderNotification($booking));
-            }
-        }
-    }
-})->everyTenMinutes();
+Schedule::command('bookings:send-checkin-reminders')->everyMinute();
 
 // Daily Automated Database Backup at 02:00 AM with 7-day auto-pruning retention
 Schedule::command('db:backup --retention=7')
@@ -99,4 +77,12 @@ Schedule::command('db:backup --retention=7')
     ->onFailure(function () {
         Illuminate\Support\Facades\Log::error('Scheduled daily database backup failed at 02:00 AM.');
     });
+
+// Automated System Health & SLA Uptime Monitoring Probe (every 5 minutes)
+Artisan::command('it:health-check', function () {
+    $snapshot = \App\Services\SystemHealthService::capture(true);
+    $this->info("Health check recorded: status={$snapshot['status']} db_latency={$snapshot['db_latency_ms']}ms");
+})->purpose('Capture system health and SLA uptime snapshot for IT Console');
+
+Schedule::command('it:health-check')->everyFiveMinutes();
 

@@ -42,6 +42,10 @@ return [
         'verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
     ],
 
+    'fonnte' => [
+        'token' => env('FONNTE_TOKEN'),
+    ],
+
     'midtrans' => [
         'server_key' => env('MIDTRANS_SERVER_KEY', 'SB-Mid-server-yourkeyhere'),
         'client_key' => env('MIDTRANS_CLIENT_KEY', 'SB-Mid-client-yourkeyhere'),

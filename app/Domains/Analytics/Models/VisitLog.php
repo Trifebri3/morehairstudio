@@ -7,13 +7,18 @@ use App\Models\User;
 
 class VisitLog extends Model
 {
-    // Disable timestamps as we use custom created_at timestamp
     public $timestamps = false;
 
     protected $fillable = [
-        'ip_address', 'user_id', 'page_url', 'search_query',
-        'location', 'device', 'gender', 'age', 'browser',
-        'referrer', 'source_channel'
+        'ip_address', 'user_id', 'visitor_id', 'session_id', 'consent_status',
+        'page_url', 'search_query', 'location', 'country', 'region', 'city', 'isp',
+        'latitude', 'longitude', 'location_source', 'timezone', 'language',
+        'screen_resolution', 'viewport', 'device', 'os', 'gender', 'age', 'browser',
+        'referrer', 'source_channel', 'utm_source', 'utm_medium', 'utm_campaign', 'metadata',
+    ];
+
+    protected $casts = [
+        'metadata' => 'array',
     ];
 
     public function user()

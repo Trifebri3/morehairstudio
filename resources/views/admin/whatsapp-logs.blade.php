@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin')
+@extends('layouts.admin')
 
 @section('page_title')
     WhatsApp Cloud API Simulator Logs
@@ -13,7 +13,10 @@
             <span class="text-xs font-mono text-stone-700 font-semibold block select-none">
                 EAAQzU7G3dZAIBACeZBk28**************************************
             </span>
-            <span class="text-xxs text-emerald-600 mt-1 block">🔐 Encrypted on Server</span>
+            <span class="text-xs text-emerald-600 mt-1.5 inline-flex items-center gap-1 font-medium">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <span>Terenkripsi di Server</span>
+            </span>
         </div>
         <div>
             <span class="text-xxs uppercase tracking-wider text-stone-400 font-bold block mb-1">Phone Number ID</span>

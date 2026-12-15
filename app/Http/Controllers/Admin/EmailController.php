@@ -61,7 +61,7 @@ class EmailController extends Controller
         $failedCount = EmailLog::where('status', 'FAILED')->count();
 
         $templates = EmailTemplate::latest()->get();
-        $logs = EmailLog::with('booking')->latest()->take(20)->get();
+        $logs = EmailLog::with('booking')->latest()->paginate(15, ['*'], 'logsPage')->withQueryString();
 
         return view('admin.email-dashboard', compact(
             'activeTab', 'emailEnabled', 'host', 'port', 'username', 'password',

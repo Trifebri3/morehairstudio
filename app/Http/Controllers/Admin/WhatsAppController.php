@@ -82,7 +82,7 @@ class WhatsAppController extends Controller
         // Data arrays
         $templates = WhatsAppTemplate::latest()->get();
         $automations = WhatsAppAutomation::latest()->get();
-        $logs = WhatsAppMessage::with('booking')->latest()->take(20)->get();
+        $logs = WhatsAppMessage::with('booking')->latest()->paginate(15, ['*'], 'logsPage')->withQueryString();
 
         // Query & filter contacts (CRM)
         $searchContact = $request->get('search', '');

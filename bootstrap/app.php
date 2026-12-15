@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            \App\Http\Middleware\SecurityAuditMiddleware::class,
             \App\Http\Middleware\TrackVisits::class,
         ]);
     })

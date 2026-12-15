@@ -71,5 +71,10 @@
                 </tbody>
             </table>
         </div>
+        @if($users->hasPages())
+            <div class="mt-5 pt-4 border-t border-slate-100">
+                {{ $users->links() }}
+            </div>
+        @endif
     </div>
 @endsection

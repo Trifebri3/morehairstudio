@@ -20,4 +20,6 @@ Route::prefix('outlet')->name('outlet.')->group(function () {
     // POS routes aligned to traditional admin controllers
     Route::get('/pos', [\App\Http\Controllers\Admin\PosController::class, 'index'])->name('pos');
     Route::get('/transactions', [\App\Http\Controllers\Admin\AdminPanelController::class, 'transactions'])->name('transactions');
+    Route::post('/transactions/booking/{id}/send-wa/{stage}', [\App\Http\Controllers\Admin\AdminPanelController::class, 'sendBookingWhatsAppStage'])->name('transactions.booking.send-wa');
+    Route::post('/transactions/booking/{id}/lifecycle/{action}', [\App\Http\Controllers\Admin\AdminPanelController::class, 'recordBookingLifecycle'])->name('transactions.booking.lifecycle');
 });

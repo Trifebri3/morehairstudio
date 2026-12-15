@@ -136,7 +136,7 @@ class CommunicationService
                 'recipient' => $to,
                 'subject' => $subject,
                 'status' => $success ? 'SENT' : 'FAILED',
-                'error_message' => $success ? null : 'Failed to send via SMTP transport'
+                'error_message' => $success ? null : ($provider->getLastError() ?: 'Failed to send via SMTP transport')
             ]);
 
             return $success;

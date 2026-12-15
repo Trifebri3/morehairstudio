@@ -55,8 +55,8 @@ class PosController extends Controller
         }
         $services = $serviceQuery->orderBy('name')->get();
 
-        // 4. Fetch customers for checkout mapping
-        $customers = Customer::orderBy('name')->get();
+        // 4. Fetch recent customers for checkout mapping (bounded to 150 to keep POS fast at scale)
+        $customers = Customer::latest()->limit(150)->get(['id', 'name', 'phone', 'customer_code']);
 
         // 5. Fetch stylists for staff mapping
         $stylists = Stylist::where('outlet_id', $selectedOutletId)->get();

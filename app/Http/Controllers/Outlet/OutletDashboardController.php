@@ -68,8 +68,8 @@ class OutletDashboardController extends Controller
         $recentBookings = Booking::where('outlet_id', $outlet->id)
             ->with(['customer', 'stylist'])
             ->latest()
-            ->take(5)
-            ->get();
+            ->paginate(10, ['*'], 'bookingsPage')
+            ->withQueryString();
 
         return view('outlet.dashboard', compact(
             'outlet', 'attendanceStart', 'attendanceEnd', 'clockOutStart', 'clockOutEnd',
@@ -220,7 +220,8 @@ class OutletDashboardController extends Controller
                   ->whereIn('status', ['pending', 'approved'])
                   ->orderBy('start_date', 'asc');
             }])
-            ->get();
+            ->paginate(12)
+            ->withQueryString();
 
         return view('outlet.stylists', compact('stylists', 'search'));
     }

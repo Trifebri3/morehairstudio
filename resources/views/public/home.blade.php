@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
-@section('title', 'MORE Hair Studio | Urban Barbershop & Creative Ecosystem Bandung')
-@section('meta_description', 'MORE Hair Studio Bandung. Precision Haircut, Chemical Treatment Keratin, Design Perm & Down Perm. Konsultasi 10-Menit Define Session.')
+@section('title', 'MORE Hair Studio | Barbershop Terbaik di Bandung — Haircut, Perm & Grooming Cihapit')
+@section('meta_description', 'MORE Hair Studio adalah barbershop & hair studio premium di Cihapit, Kota Bandung. Precision Haircut, Korean Design Perm, Down Perm, Keratin Treatment, konsultasi 10 menit Define Session, dan booking online tanpa antre.')
 
 @section('content')
 <div class="bg-white">
@@ -32,7 +32,13 @@
     <!-- 6. 3 Easy Steps to Book Online -->
     <x-public.easy-steps />
 
-    <!-- 7. General Studio Contact & Inquiries -->
+    <!-- 6B. Verified Guest Reviews & Auto-Synced Testimonials -->
+    <x-public.review-section :reviews="$reviews" />
+
+    <!-- 7. AEO & GEO Authoritative FAQ (Barbershop Bandung) -->
+    <x-public.faq-aeo />
+
+    <!-- 8. General Studio Contact & Inquiries -->
     <x-public.studio-info />
 </div>
 @endsection

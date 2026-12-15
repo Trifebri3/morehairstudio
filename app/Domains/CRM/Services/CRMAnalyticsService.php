@@ -236,49 +236,56 @@ class CRMAnalyticsService
 
         $colors = [
             'Instagram' => [
-                'icon' => '📸',
+                'icon' => 'instagram',
+                'icon_color' => 'text-pink-600 bg-pink-50 border-pink-100',
                 'badge' => 'bg-pink-50 text-pink-700 border-pink-200',
                 'bar' => 'bg-gradient-to-r from-pink-500 to-rose-500',
                 'border' => 'hover:border-pink-300',
                 'dot' => 'bg-pink-500'
             ],
             'WhatsApp' => [
-                'icon' => '💬',
+                'icon' => 'whatsapp',
+                'icon_color' => 'text-emerald-600 bg-emerald-50 border-emerald-100',
                 'badge' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                 'bar' => 'bg-emerald-500',
                 'border' => 'hover:border-emerald-300',
                 'dot' => 'bg-emerald-500'
             ],
             'IG Capters' => [
-                'icon' => '✂️',
+                'icon' => 'scissors',
+                'icon_color' => 'text-purple-600 bg-purple-50 border-purple-100',
                 'badge' => 'bg-purple-50 text-purple-700 border-purple-200',
                 'bar' => 'bg-purple-600',
                 'border' => 'hover:border-purple-300',
                 'dot' => 'bg-purple-600'
             ],
             'Kabar / Teman' => [
-                'icon' => '🗣️',
+                'icon' => 'users',
+                'icon_color' => 'text-amber-600 bg-amber-50 border-amber-100',
                 'badge' => 'bg-amber-50 text-amber-700 border-amber-200',
                 'bar' => 'bg-amber-500',
                 'border' => 'hover:border-amber-300',
                 'dot' => 'bg-amber-500'
             ],
             'TikTok' => [
-                'icon' => '🎵',
+                'icon' => 'video',
+                'icon_color' => 'text-slate-700 bg-slate-100 border-slate-200',
                 'badge' => 'bg-stone-100 text-stone-900 border-stone-300',
                 'bar' => 'bg-stone-900',
                 'border' => 'hover:border-stone-400',
                 'dot' => 'bg-stone-900'
             ],
             'Google' => [
-                'icon' => '🔍',
+                'icon' => 'search',
+                'icon_color' => 'text-blue-600 bg-blue-50 border-blue-100',
                 'badge' => 'bg-blue-50 text-blue-700 border-blue-200',
                 'bar' => 'bg-blue-600',
                 'border' => 'hover:border-blue-300',
                 'dot' => 'bg-blue-600'
             ],
             'Lainnya' => [
-                'icon' => '📝',
+                'icon' => 'edit',
+                'icon_color' => 'text-slate-600 bg-slate-100 border-slate-200',
                 'badge' => 'bg-stone-50 text-stone-600 border-stone-200',
                 'bar' => 'bg-stone-500',
                 'border' => 'hover:border-stone-300',
@@ -290,7 +297,8 @@ class CRMAnalyticsService
         foreach ($grouped as $channel => $count) {
             $pct = $total > 0 ? round(($count / $total) * 100, 1) : 0;
             $styling = $colors[$channel] ?? [
-                'icon' => '📌',
+                'icon' => 'tag',
+                'icon_color' => 'text-slate-600 bg-slate-100 border-slate-200',
                 'badge' => 'bg-stone-100 text-stone-700 border-stone-200',
                 'bar' => 'bg-stone-500',
                 'border' => 'hover:border-stone-300',

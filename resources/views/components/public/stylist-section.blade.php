@@ -35,7 +35,9 @@
                     <!-- Photo -->
                     <a href="{{ $profileUrl }}" class="block relative aspect-square w-full overflow-hidden bg-stone-100">
                         <img src="{{ $stylist->display_photo }}"
-                             alt="{{ $stylist->name }}"
+                             alt="{{ $stylist->name }} — Hair Artist MORE Hair Studio Bandung"
+                             loading="lazy"
+                             decoding="async"
                              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
 

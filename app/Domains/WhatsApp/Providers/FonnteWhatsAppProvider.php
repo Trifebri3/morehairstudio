@@ -19,9 +19,18 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
         $this->isMock = empty($this->token) || !empty($config['mock']);
     }
 
+    protected function normalizeTarget(string $to): string
+    {
+        $clean = preg_replace('/[^0-9]/', '', $to);
+        if (str_starts_with($clean, '0')) {
+            $clean = '62' . substr($clean, 1);
+        }
+        return $clean;
+    }
+
     public function sendMessage(string $to, string $text, ?int $bookingId = null): array
     {
-        $cleanTo = preg_replace('/[^0-9]/', '', $to);
+        $cleanTo = $this->normalizeTarget($to);
 
         $msgRecord = WhatsAppMessage::create([
             'booking_id' => $bookingId,
@@ -41,6 +50,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
 
         try {
             $response = Http::withoutVerifying()
+                ->timeout(20)
                 ->withHeaders(['Authorization' => $this->token])
                 ->post('https://api.fonnte.com/send', [
                     'target' => $cleanTo,
@@ -48,7 +58,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
                 ]);
 
             $payload = $response->json();
-            $success = $response->successful() && ($payload['status'] ?? false);
+            $success = $response->successful() && (($payload['status'] ?? false) === true);
             $msgId = $payload['id'][0] ?? null;
 
             $msgRecord->update([
@@ -71,11 +81,8 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
 
     public function sendTemplate(string $to, string $templateName, array $components = [], string $language = 'id', ?int $bookingId = null): array
     {
-        // Fonnte does not require pre-registered Meta templates, it maps variables in body
-        // We simulate template parsing or just send general formatted message text
-        $cleanTo = preg_replace('/[^0-9]/', '', $to);
-        
-        // Convert components to clean text body if present
+        $cleanTo = $this->normalizeTarget($to);
+
         $body = "Template: {$templateName}";
         if (!empty($components)) {
             $body .= " " . json_encode($components);
@@ -100,6 +107,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
 
         try {
             $response = Http::withoutVerifying()
+                ->timeout(20)
                 ->withHeaders(['Authorization' => $this->token])
                 ->post('https://api.fonnte.com/send', [
                     'target' => $cleanTo,
@@ -107,7 +115,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
                 ]);
 
             $payload = $response->json();
-            $success = $response->successful() && ($payload['status'] ?? false);
+            $success = $response->successful() && (($payload['status'] ?? false) === true);
             $msgId = $payload['id'][0] ?? null;
 
             $msgRecord->update([
@@ -130,7 +138,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
 
     public function sendMedia(string $to, string $mediaUrl, string $type, ?int $bookingId = null, ?string $caption = null): array
     {
-        $cleanTo = preg_replace('/[^0-9]/', '', $to);
+        $cleanTo = $this->normalizeTarget($to);
         $captionText = $caption ?: "QR Code Reservasi - MORE Hair Studio";
 
         $msgRecord = WhatsAppMessage::create([
@@ -160,6 +168,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
 
             if ($localFile && !$isLocalHost) {
                 $response = Http::withoutVerifying()
+                    ->timeout(20)
                     ->withHeaders(['Authorization' => $this->token])
                     ->attach('file', file_get_contents($localFile), basename($localFile))
                     ->post('https://api.fonnte.com/send', [
@@ -168,6 +177,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
                     ]);
             } else {
                 $response = Http::withoutVerifying()
+                    ->timeout(20)
                     ->withHeaders(['Authorization' => $this->token])
                     ->post('https://api.fonnte.com/send', [
                         'target' => $cleanTo,
@@ -177,17 +187,56 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
             }
 
             $payload = $response->json();
-            $success = $response->successful() && ($payload['status'] ?? false);
+            $success = $response->successful() && (($payload['status'] ?? false) === true);
             $msgId = $payload['id'][0] ?? null;
+
+            // Fonnte Lite package has "attachment": false — automatically fall back to plain text + QR URL
+            if (!$success) {
+                $fallbackText = $captionText;
+                if (!str_contains($fallbackText, 'http://') && !str_contains($fallbackText, 'https://')) {
+                    $fallbackText .= "\n\nQR Code E-Ticket: {$mediaUrl}";
+                }
+
+                $fallbackRes = Http::withoutVerifying()
+                    ->timeout(20)
+                    ->withHeaders(['Authorization' => $this->token])
+                    ->post('https://api.fonnte.com/send', [
+                        'target' => $cleanTo,
+                        'message' => $fallbackText
+                    ]);
+
+                $fallbackPayload = $fallbackRes->json();
+                $fallbackOk = $fallbackRes->successful() && (($fallbackPayload['status'] ?? false) === true);
+                $fallbackMsgId = $fallbackPayload['id'][0] ?? null;
+
+                $msgRecord->update([
+                    'message_type' => $fallbackOk ? 'text' : 'media',
+                    'body' => $fallbackOk ? $fallbackText : $msgRecord->body,
+                    'external_message_id' => $fallbackMsgId ?: $msgId,
+                    'status' => $fallbackOk ? 'SENT' : 'FAILED',
+                    'payload' => [
+                        'media_attempt' => $payload,
+                        'text_fallback' => $fallbackPayload,
+                    ],
+                    'error_message' => $fallbackOk ? null : ($fallbackPayload['reason'] ?? ($payload['reason'] ?? 'API Error'))
+                ]);
+
+                return [
+                    'success' => $fallbackOk,
+                    'message_id' => $fallbackMsgId ?: $msgId,
+                    'fallback_text' => $fallbackOk,
+                    'payload' => $fallbackOk ? $fallbackPayload : $payload,
+                ];
+            }
 
             $msgRecord->update([
                 'external_message_id' => $msgId,
-                'status' => $success ? 'SENT' : 'FAILED',
+                'status' => 'SENT',
                 'payload' => $payload,
-                'error_message' => $success ? null : ($payload['reason'] ?? 'API Error')
+                'error_message' => null
             ]);
 
-            return ['success' => $success, 'message_id' => $msgId, 'payload' => $payload];
+            return ['success' => true, 'message_id' => $msgId, 'payload' => $payload];
         } catch (\Exception $e) {
             Log::error("Fonnte API error: " . $e->getMessage());
             $msgRecord->update([
@@ -200,7 +249,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
 
     public function sendDocument(string $to, string $documentUrl, string $fileName, ?int $bookingId = null): array
     {
-        $cleanTo = preg_replace('/[^0-9]/', '', $to);
+        $cleanTo = $this->normalizeTarget($to);
 
         $msgRecord = WhatsAppMessage::create([
             'booking_id' => $bookingId,
@@ -223,6 +272,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
 
             if ($localFile) {
                 $response = Http::withoutVerifying()
+                    ->timeout(20)
                     ->withHeaders(['Authorization' => $this->token])
                     ->attach('file', file_get_contents($localFile), $fileName ?: basename($localFile))
                     ->post('https://api.fonnte.com/send', [
@@ -231,6 +281,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
                     ]);
             } else {
                 $response = Http::withoutVerifying()
+                    ->timeout(20)
                     ->withHeaders(['Authorization' => $this->token])
                     ->post('https://api.fonnte.com/send', [
                         'target' => $cleanTo,
@@ -241,17 +292,52 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
             }
 
             $payload = $response->json();
-            $success = $response->successful() && ($payload['status'] ?? false);
+            $success = $response->successful() && (($payload['status'] ?? false) === true);
             $msgId = $payload['id'][0] ?? null;
+
+            // Fonnte Lite package has "attachment": false — fallback to text with document URL
+            if (!$success) {
+                $fallbackText = "E-Ticket PDF - MORE Hair Studio\nUnduh dokumen ({$fileName}): {$documentUrl}";
+                $fallbackRes = Http::withoutVerifying()
+                    ->timeout(20)
+                    ->withHeaders(['Authorization' => $this->token])
+                    ->post('https://api.fonnte.com/send', [
+                        'target' => $cleanTo,
+                        'message' => $fallbackText
+                    ]);
+
+                $fallbackPayload = $fallbackRes->json();
+                $fallbackOk = $fallbackRes->successful() && (($fallbackPayload['status'] ?? false) === true);
+                $fallbackMsgId = $fallbackPayload['id'][0] ?? null;
+
+                $msgRecord->update([
+                    'message_type' => $fallbackOk ? 'text' : 'document',
+                    'body' => $fallbackOk ? $fallbackText : $msgRecord->body,
+                    'external_message_id' => $fallbackMsgId ?: $msgId,
+                    'status' => $fallbackOk ? 'SENT' : 'FAILED',
+                    'payload' => [
+                        'document_attempt' => $payload,
+                        'text_fallback' => $fallbackPayload,
+                    ],
+                    'error_message' => $fallbackOk ? null : ($fallbackPayload['reason'] ?? ($payload['reason'] ?? 'API Error'))
+                ]);
+
+                return [
+                    'success' => $fallbackOk,
+                    'message_id' => $fallbackMsgId ?: $msgId,
+                    'fallback_text' => $fallbackOk,
+                    'payload' => $fallbackOk ? $fallbackPayload : $payload,
+                ];
+            }
 
             $msgRecord->update([
                 'external_message_id' => $msgId,
-                'status' => $success ? 'SENT' : 'FAILED',
+                'status' => 'SENT',
                 'payload' => $payload,
-                'error_message' => $success ? null : ($payload['reason'] ?? 'API Error')
+                'error_message' => null
             ]);
 
-            return ['success' => $success, 'message_id' => $msgId, 'payload' => $payload];
+            return ['success' => true, 'message_id' => $msgId, 'payload' => $payload];
         } catch (\Exception $e) {
             Log::error("Fonnte API error: " . $e->getMessage());
             $msgRecord->update([
@@ -278,8 +364,6 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
             return 'DELIVERED';
         }
 
-        // Fonnte message status API checks
-        // Usually checked in incoming webhooks, but status check is supported
         return 'SENT';
     }
 
@@ -295,9 +379,10 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
 
         try {
             $response = Http::withoutVerifying()
+                ->timeout(15)
                 ->withHeaders(['Authorization' => $config['token']])
                 ->post('https://api.fonnte.com/device');
-            
+
             return $response->successful() && $response->json('status') === true;
         } catch (\Exception $e) {
             return false;
@@ -320,7 +405,7 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
                 return $localPath;
             }
         }
-        
+
         $directPath = public_path(ltrim($path, '/'));
         if (file_exists($directPath)) {
             return $directPath;

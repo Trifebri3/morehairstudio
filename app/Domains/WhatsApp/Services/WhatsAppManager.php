@@ -35,7 +35,7 @@ class WhatsAppManager
                         return new CloudApiWhatsAppProvider($configData);
                     }
                 } elseif ($activeConfig->provider === 'fonnte') {
-                    $token = $configData['token'] ?? env('FONNTE_TOKEN');
+                    $token = $configData['token'] ?? (config('whatsapp.fonnte.token') ?: config('services.fonnte.token') ?: env('FONNTE_TOKEN'));
                     if (!empty($token)) {
                         return new FonnteWhatsAppProvider([
                             'token' => $token,
@@ -45,8 +45,8 @@ class WhatsAppManager
                 }
             }
 
-            // Fallback directly to .env environment variable
-            $envToken = env('FONNTE_TOKEN');
+            // Fallback to config (safe under config:cache) or .env
+            $envToken = config('whatsapp.fonnte.token') ?: config('services.fonnte.token') ?: env('FONNTE_TOKEN');
             if (!empty($envToken) && !app()->runningUnitTests()) {
                 return new FonnteWhatsAppProvider([
                     'token' => $envToken,

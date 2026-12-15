@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use App\Domains\Analytics\Models\VisitLog;
 use App\Domains\Customer\Models\Customer;
+use App\Services\VisitorMetadataService;
 use Carbon\Carbon;
 
 class TrackVisits
@@ -14,144 +15,120 @@ class TrackVisits
     {
         $response = $next($request);
 
-        // Track only HTML GET requests (exclude AJAX, Livewire, API, and assets)
-        if ($request->isMethod('GET') && !$request->expectsJson() && !$request->hasHeader('X-Livewire') && !$request->routeIs('livewire.*')) {
+        // Track ONLY real public & booking HTML GET requests (exclude internal admin/outlet/tablet/telemetry/assets)
+        if (
+            $request->isMethod('GET')
+            && !$request->expectsJson()
+            && !$request->hasHeader('X-Livewire')
+            && !$request->routeIs('livewire.*')
+            && !$request->is('admin*')
+            && !$request->is('outlet*')
+            && !$request->is('stylist*')
+            && !$request->is('tablet*')
+            && !$request->is('_telemetry*')
+            && !$request->is('impersonate*')
+            && !$request->is('up')
+        ) {
             try {
                 $this->logVisit($request);
-            } catch (\Exception $e) {
-                // Fail-safe: do not block the request if logging fails
-                logger()->error('Visit tracking failed: ' . $e->getMessage());
+            } catch (\Throwable $e) {
+                logger()->warning('Visit tracking skipped: ' . $e->getMessage());
             }
         }
 
         return $response;
     }
 
-    protected function logVisit(Request $request)
+    protected function logVisit(Request $request): void
     {
-        $consent = $request->cookie('morehair_cookie_consent');
+        $consentCookie = $request->cookie('morehair_cookie_consent');
+        $consentStatus = in_array($consentCookie, ['accepted', 'declined'], true) ? $consentCookie : 'pending';
+        $isAccepted = $consentStatus === 'accepted';
 
-        // Privacy isolation: anonymize logs if cookies are declined or not yet accepted
-        $ip = $request->ip() ?: '127.0.0.1';
+        $realIp = VisitorMetadataService::resolveIp($request);
+        $storedIp = $isAccepted ? $realIp : VisitorMetadataService::anonymizeIp($realIp);
+
+        $visitorId = $isAccepted ? ($request->cookie('morehair_vid') ?: null) : null;
+        $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+
+        // Real authenticated user / customer demographics (ZERO fake random values)
         $userId = null;
         $gender = null;
         $age = null;
-
-        if ($consent === 'accepted') {
-            if (auth()->check()) {
-                $user = auth()->user();
-                $userId = $user->id;
-
-                // Attempt to fetch customer demographics
-                $customer = Customer::where('email', $user->email)->first();
-                if ($customer) {
-                    $gender = $customer->gender;
-                    if ($customer->birth_date) {
-                        $age = Carbon::parse($customer->birth_date)->age;
-                    }
+        if ($isAccepted && auth()->check()) {
+            $user = auth()->user();
+            $userId = $user->id;
+            $customer = Customer::where('email', $user->email)->first();
+            if ($customer) {
+                $gender = $customer->gender;
+                if ($customer->birth_date) {
+                    $age = Carbon::parse($customer->birth_date)->age;
                 }
             }
-
-            // Mock realistic guest demographics for testing to populate marketing dashboards
-            if (!$gender) {
-                $gender = rand(0, 1) ? 'male' : 'female';
-            }
-            if (!$age) {
-                $age = rand(18, 50);
-            }
-        } else {
-            // Anonymized/masked details
-            $ip = '127.x.x.x';
         }
 
-        // Detect device
-        $userAgent = $request->userAgent() ?: '';
-        $device = 'Desktop';
-        if (preg_match('/(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i', $userAgent)) {
-            $device = 'Tablet';
-        } elseif (preg_match('/(mobi|ipod|phone|blackberry|opera mini|fennec|minimo|symbian|psp|nintendo)/i', $userAgent)) {
-            $device = 'Mobile';
-        }
+        // Real Device, OS, Browser
+        $userAgent = (string) ($request->userAgent() ?: '');
+        $device = VisitorMetadataService::detectDevice($userAgent);
+        $os = VisitorMetadataService::detectOs($userAgent);
+        $browser = VisitorMetadataService::detectBrowser($userAgent);
 
-        // Detect browser
-        $browser = 'Other';
-        if (strpos($userAgent, 'Firefox') !== false) {
-            $browser = 'Firefox';
-        } elseif (strpos($userAgent, 'Chrome') !== false) {
-            $browser = 'Chrome';
-        } elseif (strpos($userAgent, 'Safari') !== false) {
-            $browser = 'Safari';
-        } elseif (strpos($userAgent, 'Edge') !== false) {
-            $browser = 'Edge';
-        }
+        // Real Geolocation (only full geo when consented; anonymized/basic otherwise)
+        $geo = $isAccepted
+            ? VisitorMetadataService::resolveGeolocation($request, $realIp)
+            : [
+                'location' => 'Menunggu Persetujuan',
+                'country' => null,
+                'region' => null,
+                'city' => null,
+                'isp' => null,
+                'latitude' => null,
+                'longitude' => null,
+                'timezone' => null,
+                'location_source' => 'pending_consent',
+            ];
 
-        // Detect search query (e.g. ?search=haircut or ?query=barber)
-        $searchQuery = $request->query('search') ?: ($request->query('q') ?: null);
-
-        // Detect or mock realistic locations in Indonesia (Jakarta, Bandung, Surabaya, Medan, Bali)
-        $locations = ['Jakarta', 'Bandung', 'Surabaya', 'Medan', 'Bali'];
-        $location = $locations[array_rand($locations)];
-
-        // Clean page URL
+        // Page URL, Search, UTM & Referrer
         $pageUrl = $request->path() === '/' ? 'Home' : '/' . $request->path();
-
-        // Parse referrer and source channel
-        $rawReferrer = $request->headers->get('referer');
-        $sourceChannel = 'Direct';
-
+        $searchQuery = $request->query('search') ?: ($request->query('q') ?: null);
         $utmSource = $request->query('utm_source') ?: ($request->query('ref') ?: ($request->query('source') ?: null));
-        if ($utmSource) {
-            $utmLower = strtolower($utmSource);
-            if (strpos($utmLower, 'wa') !== false || strpos($utmLower, 'whatsapp') !== false) {
-                $sourceChannel = 'WhatsApp';
-            } elseif (strpos($utmLower, 'ig') !== false || strpos($utmLower, 'instagram') !== false) {
-                $sourceChannel = 'Instagram';
-            } elseif (strpos($utmLower, 'fb') !== false || strpos($utmLower, 'facebook') !== false) {
-                $sourceChannel = 'Facebook';
-            } elseif (strpos($utmLower, 'tk') !== false || strpos($utmLower, 'tiktok') !== false) {
-                $sourceChannel = 'TikTok';
-            } elseif (strpos($utmLower, 'google') !== false || strpos($utmLower, 'seo') !== false) {
-                $sourceChannel = 'Google';
-            } else {
-                $sourceChannel = ucfirst($utmSource);
-            }
-        } elseif ($rawReferrer) {
-            $refLower = strtolower($rawReferrer);
-            if (strpos($refLower, 'instagram.com') !== false) {
-                $sourceChannel = 'Instagram';
-            } elseif (strpos($refLower, 'whatsapp.com') !== false || strpos($refLower, 'wa.me') !== false) {
-                $sourceChannel = 'WhatsApp';
-            } elseif (strpos($refLower, 'facebook.com') !== false) {
-                $sourceChannel = 'Facebook';
-            } elseif (strpos($refLower, 'google.com') !== false || strpos($refLower, 'google.co.id') !== false) {
-                $sourceChannel = 'Google';
-            } elseif (strpos($refLower, 'tiktok.com') !== false) {
-                $sourceChannel = 'TikTok';
-            } else {
-                $parsedUrl = parse_url($rawReferrer);
-                $sourceChannel = $parsedUrl['host'] ?? 'Referral';
-            }
-        }
+        $utmMedium = $request->query('utm_medium');
+        $utmCampaign = $request->query('utm_campaign');
+        $rawReferrer = $request->headers->get('referer');
+        $sourceChannel = VisitorMetadataService::detectSourceChannel($utmSource, $rawReferrer);
 
-        // Mock channels for testing in local environment if Direct
-        if ($sourceChannel === 'Direct' && $consent === 'accepted') {
-            $mockChannels = ['Direct', 'Instagram', 'WhatsApp', 'Google', 'Facebook', 'TikTok'];
-            $sourceChannel = $mockChannels[array_rand($mockChannels)];
-        }
-
-        // Save log to DB
         VisitLog::create([
-            'ip_address' => $ip,
+            'ip_address' => $storedIp,
             'user_id' => $userId,
-            'page_url' => $pageUrl,
-            'search_query' => $searchQuery,
-            'location' => $location,
+            'visitor_id' => $visitorId,
+            'session_id' => $sessionId,
+            'consent_status' => $consentStatus,
+            'page_url' => substr($pageUrl, 0, 255),
+            'search_query' => $searchQuery ? substr((string) $searchQuery, 0, 255) : null,
+            'location' => $geo['location'],
+            'country' => $geo['country'],
+            'region' => $geo['region'],
+            'city' => $geo['city'],
+            'isp' => $geo['isp'],
+            'latitude' => $geo['latitude'],
+            'longitude' => $geo['longitude'],
+            'location_source' => $geo['location_source'],
+            'timezone' => $geo['timezone'],
+            'language' => $request->getPreferredLanguage(),
             'device' => $device,
+            'os' => $os,
             'gender' => $gender,
             'age' => $age,
             'browser' => $browser,
             'referrer' => $rawReferrer ? substr($rawReferrer, 0, 255) : null,
-            'source_channel' => $sourceChannel
+            'source_channel' => $sourceChannel,
+            'utm_source' => $utmSource ? substr((string) $utmSource, 0, 100) : null,
+            'utm_medium' => $utmMedium ? substr((string) $utmMedium, 0, 100) : null,
+            'utm_campaign' => $utmCampaign ? substr((string) $utmCampaign, 0, 150) : null,
+            'metadata' => [
+                'accept_language' => substr((string) $request->header('Accept-Language', ''), 0, 100),
+                'user_agent_short' => substr($userAgent, 0, 180),
+            ],
         ]);
     }
 }

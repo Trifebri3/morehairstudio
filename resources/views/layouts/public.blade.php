@@ -315,44 +315,7 @@
         </div>
     </footer>
 
-    <!-- Cookie & Privacy Consent Banner -->
-    <div 
-        x-data="{ 
-            showConsent: !localStorage.getItem('morehair_cookie_consent'),
-            acceptAll() {
-                document.cookie = 'morehair_cookie_consent=accepted; path=/; max-age=' + (60*60*24*365);
-                localStorage.setItem('morehair_cookie_consent', 'accepted');
-                this.showConsent = false;
-                window.location.reload();
-            },
-            declineAll() {
-                document.cookie = 'morehair_cookie_consent=declined; path=/; max-age=' + (60*60*24*365);
-                localStorage.setItem('morehair_cookie_consent', 'declined');
-                this.showConsent = false;
-                window.location.reload();
-            }
-        }"
-        x-show="showConsent"
-        x-transition:enter="transition ease-out duration-500"
-        x-transition:enter-start="opacity-0 translate-y-10"
-        x-transition:enter-end="opacity-100 translate-y-0"
-        x-transition:leave="transition ease-in duration-300"
-        x-transition:leave-start="opacity-100 translate-y-0"
-        x-transition:leave-end="opacity-0 translate-y-10"
-        class="fixed bottom-6 left-6 right-6 md:left-auto md:max-w-md bg-white border border-stone-200 text-stone-900 p-6 rounded-2xl shadow-2xl z-50 space-y-4"
-        style="display: none;"
-    >
-        <div class="space-y-1.5">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-[#c9512d] font-mono font-display">Pemberitahuan Cookie &amp; Privasi</h4>
-            <p class="text-xs text-stone-600 leading-relaxed font-light">
-                Kami menggunakan cookie untuk menganalisis lalu lintas web serta demografi guna meningkatkan strategi layanan kami sesuai dengan <a href="{{ route('privacy') }}" class="underline text-[#c9512d] hover:text-[#b74423]">Kebijakan Privasi</a>.
-            </p>
-        </div>
-        <div class="flex items-center justify-end space-x-3 text-xs font-bold uppercase tracking-wider pt-2 font-mono">
-            <button @click="declineAll" class="text-stone-500 hover:text-stone-900 transition px-3 py-1.5">Tolak</button>
-            <button @click="acceptAll" class="bg-[#c9512d] text-white px-4 py-2 rounded-xl hover:bg-[#b74423] transition shadow-sm">Terima Semua</button>
-        </div>
-    </div>
+    @include('partials.telemetry-consent')
 
     <!-- Page Transition Script -->
     <script>
@@ -376,10 +339,7 @@
             if (!href || href.startsWith('#') || href.startsWith('javascript') ||
                 href.startsWith('http') || href.startsWith('mailto') ||
                 link.target === '_blank' || e.ctrlKey || e.metaKey) return;
-            e.preventDefault();
             startLoader();
-            document.body.classList.add('page-leaving');
-            setTimeout(() => { window.location.href = href; }, 200);
         });
         startLoader();
         if (document.readyState === 'complete') { finishLoader(); revealContent(); }

@@ -70,6 +70,21 @@ class Booking extends Model
         return $this->hasOne(BookingTicket::class);
     }
 
+    public function whatsappMessages()
+    {
+        return $this->hasMany(\App\Domains\WhatsApp\Models\WhatsAppMessage::class, 'booking_id');
+    }
+
+    public function emailLogs()
+    {
+        return $this->hasMany(\App\Domains\System\Models\EmailLog::class, 'booking_id');
+    }
+
+    public function posTransaction()
+    {
+        return $this->hasOne(\App\Domains\POS\Models\PosTransaction::class, 'booking_id');
+    }
+
     /**
      * Calculate total service duration in minutes from booked items or services.
      */

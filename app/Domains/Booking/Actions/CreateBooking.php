@@ -24,7 +24,7 @@ class CreateBooking
 {
     public function execute(array $data): Booking
     {
-        return DB::transaction(function () use ($data) {
+        $booking = DB::transaction(function () use ($data) {
             // 1. Normalize phone number
             $phone = PhoneNormalizer::normalize($data['phone']);
 
@@ -48,10 +48,10 @@ class CreateBooking
                     'acquisition_metadata' => $referralSource ? ['referral_source' => $referralSource] : null,
                 ]);
             } else {
-                // Pre-fill / update missing values
+                // Pre-fill / update missing values & sync freshly entered email on order form
                 $updatedData = [];
-                if (!$customer->email && !empty($data['email'])) {
-                    $updatedData['email'] = $data['email'];
+                if (!empty($data['email']) && $customer->email !== trim($data['email'])) {
+                    $updatedData['email'] = trim($data['email']);
                 }
                 if (!$customer->birth_date && !empty($data['birth_date'])) {
                     $updatedData['birth_date'] = $data['birth_date'];
@@ -281,10 +281,17 @@ class CreateBooking
                 'paid_at' => ($data['payment_method'] ?? 'manual') === 'manual' ? null : Carbon::now()
             ]);
 
-            // 7. Dispatch BookingCreated event
-            event(new \App\Domains\Booking\Events\BookingCreated($booking));
-
             return $booking;
         });
+
+        // Dispatch BookingCreated AFTER transaction commit so external WA/SMTP calls never block or roll back DB
+        try {
+            $freshBooking = $booking->fresh(['customer', 'outlet', 'stylist.user', 'items.service']) ?? $booking;
+            event(new \App\Domains\Booking\Events\BookingCreated($freshBooking));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error("BookingCreated notification dispatch error for {$booking->booking_code}: " . $e->getMessage());
+        }
+
+        return $booking;
     }
 }

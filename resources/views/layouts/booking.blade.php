@@ -167,6 +167,7 @@
             </div>
         </div>
     </footer>
+    @include('partials.telemetry-consent')
 </body>
 </html>
 

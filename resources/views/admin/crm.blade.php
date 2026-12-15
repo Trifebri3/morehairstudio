@@ -84,7 +84,8 @@
             </div>
             @if(isset($referralStats['top_source']) && $referralStats['top_source'] && $referralStats['total'] > 0)
                 <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold flex items-center gap-2 shadow-2xs">
-                    <span>🏆 Paling Banyak:</span>
+                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                    <span>Paling Banyak:</span>
                     <span class="font-extrabold text-stone-900 underline decoration-amber-400">{{ $referralStats['top_source']['channel'] }}</span>
                     <span class="px-1.5 py-0.5 rounded-full bg-amber-200/80 text-amber-950 font-mono text-[10px]">
                         {{ $referralStats['top_source']['count'] }} ({{ $referralStats['top_source']['percentage'] }}%)
@@ -109,7 +110,9 @@
                         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black font-mono {{ $ref['is_top'] ? 'bg-amber-400 text-stone-900 shadow-2xs' : ($ref['rank'] === 2 ? 'bg-stone-300 text-stone-800' : 'bg-stone-200 text-stone-600') }}">
                             #{{ $ref['rank'] }}
                         </span>
-                        <span class="text-sm select-none">{{ $ref['styling']['icon'] ?? '📌' }}</span>
+                        <span class="w-6 h-6 rounded-lg border flex items-center justify-center {{ $ref['styling']['icon_color'] ?? 'text-slate-600 bg-white border-slate-200' }}">
+                            <x-ui.channel-icon :name="$ref['styling']['icon'] ?? 'tag'" class="w-3.5 h-3.5" />
+                        </span>
                     </div>
 
                     <span class="text-xs font-bold text-stone-800 block truncate group-hover:text-[#0A3D91] transition" title="{{ $ref['channel'] }}">
@@ -232,6 +235,11 @@
                         <p class="text-stone-400 text-xs py-8 text-center select-none">Tidak ada customer yang sesuai dengan filter.</p>
                     @endforelse
                 </div>
+                @if(method_exists($customerList, 'hasPages') && $customerList->hasPages())
+                    <div class="mt-4 pt-3 border-t border-slate-100">
+                        {{ $customerList->links() }}
+                    </div>
+                @endif
             </div>
         </div>
 

@@ -242,6 +242,11 @@
                     </tbody>
                 </table>
             </div>
+            @if(method_exists($logs, 'hasPages') && $logs->hasPages())
+                <div class="pt-4 border-t border-slate-100">
+                    {{ $logs->links() }}
+                </div>
+            @endif
         </div>
     @endif
 </div>

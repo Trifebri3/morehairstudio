@@ -42,8 +42,12 @@ class TicketGeneratorService
             $qrApiUrl = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" . urlencode($cleanBookingCode);
 
             try {
-                // Fetch and save QR Code locally
-                $qrContent = @file_get_contents($qrApiUrl);
+                // Fetch and save QR Code locally with short timeout & SSL-safe context
+                $ctx = stream_context_create([
+                    'http' => ['timeout' => 5],
+                    'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
+                ]);
+                $qrContent = @file_get_contents($qrApiUrl, false, $ctx);
                 if ($qrContent) {
                     Storage::disk('public')->put($qrFilename, $qrContent);
                     $ticket->update(['qr_code_path' => '/storage/' . $qrFilename]);
@@ -63,10 +67,14 @@ class TicketGeneratorService
                 $customer = $booking->customer;
                 $stylist = $booking->stylist;
                 $items = $booking->items()->with('service')->get();
-                
-                $qrPathOrUrl = filter_var($ticket->qr_code_path, FILTER_VALIDATE_URL) 
-                    ? $ticket->qr_code_path 
-                    : public_path($ticket->qr_code_path);
+
+                $qrPathOrUrl = $ticket->qr_code_path;
+                $localQrFile = storage_path('app/public/' . $qrFilename);
+                if (is_file($localQrFile) && is_readable($localQrFile)) {
+                    $qrPathOrUrl = 'data:image/png;base64,' . base64_encode((string) file_get_contents($localQrFile));
+                } elseif (!filter_var($qrPathOrUrl, FILTER_VALIDATE_URL)) {
+                    $qrPathOrUrl = public_path($qrPathOrUrl);
+                }
 
                 $data = [
                     'booking' => $booking,

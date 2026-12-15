@@ -1,4 +1,4 @@
-﻿@extends('layouts.admin')
+@extends('layouts.admin')
 
 @section('page_title')
     Konfigurasi Sistem
@@ -9,17 +9,21 @@
     <div class="flex flex-col lg:flex-row gap-8">
         <!-- Sidebar Navigation Tabs -->
         <div class="w-full lg:w-64 flex flex-col space-y-2 shrink-0">
-            <a href="?tab=general" class="flex items-center space-x-3 px-5 py-4 rounded-xl text-left transition duration-300 font-mono text-xs uppercase tracking-wider font-extrabold border {{ $activeTab === 'general' ? 'bg-[#0A3D91] border-blue-500 text-white shadow-lg' : 'bg-white border-stone-200 text-stone-500 hover:text-stone-900' }}">
-                <span>📁 General System</span>
+            <a href="?tab=general" class="flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition text-sm font-semibold border {{ $activeTab === 'general' ? 'bg-[#0A3D91] border-[#0A3D91] text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span>Pengaturan Umum</span>
             </a>
-            <a href="?tab=whatsapp" class="flex items-center space-x-3 px-5 py-4 rounded-xl text-left transition duration-300 font-mono text-xs uppercase tracking-wider font-extrabold border {{ $activeTab === 'whatsapp' ? 'bg-[#0A3D91] border-blue-500 text-white shadow-lg' : 'bg-white border-stone-200 text-stone-500 hover:text-stone-900' }}">
-                <span>💬 WhatsApp API Gateway</span>
+            <a href="?tab=whatsapp" class="flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition text-sm font-semibold border {{ $activeTab === 'whatsapp' ? 'bg-[#0A3D91] border-[#0A3D91] text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                <span>Gateway WhatsApp</span>
             </a>
-            <a href="?tab=whatsapp_notifications" class="flex items-center space-x-3 px-5 py-4 rounded-xl text-left transition duration-300 font-mono text-xs uppercase tracking-wider font-extrabold border {{ $activeTab === 'whatsapp_notifications' ? 'bg-[#0A3D91] border-blue-500 text-white shadow-lg' : 'bg-white border-stone-200 text-stone-500 hover:text-stone-900' }}">
-                <span>🔔 Notification Toggles</span>
+            <a href="?tab=whatsapp_notifications" class="flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition text-sm font-semibold border {{ $activeTab === 'whatsapp_notifications' ? 'bg-[#0A3D91] border-[#0A3D91] text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                <span>Notifikasi Otomatis</span>
             </a>
-            <a href="?tab=payment" class="flex items-center space-x-3 px-5 py-4 rounded-xl text-left transition duration-300 font-mono text-xs uppercase tracking-wider font-extrabold border {{ $activeTab === 'payment' ? 'bg-[#0A3D91] border-blue-500 text-white shadow-lg' : 'bg-white border-stone-200 text-stone-500 hover:text-stone-900' }}">
-                <span>💳 Midtrans Payment</span>
+            <a href="?tab=payment" class="flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition text-sm font-semibold border {{ $activeTab === 'payment' ? 'bg-[#0A3D91] border-[#0A3D91] text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                <span>Pembayaran Midtrans</span>
             </a>
         </div>
 

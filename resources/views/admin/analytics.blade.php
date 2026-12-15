@@ -114,7 +114,12 @@
                                 <td class="py-3 px-4 font-bold text-stone-900">{{ $stat['name'] }}</td>
                                 <td class="py-3 px-4 text-stone-600">{{ $stat['specialization'] ?? '-' }}</td>
                                 <td class="py-3 px-4 text-center font-mono font-medium">{{ $stat['bookings_count'] }}</td>
-                                <td class="py-3 px-4 text-right font-mono font-bold text-amber-600">★ {{ number_format($stat['rating'], 1) }}</td>
+                                <td class="py-3 px-4 text-right font-bold text-amber-600 tabular-nums">
+                                    <span class="inline-flex items-center justify-end gap-1">
+                                        <svg class="w-3.5 h-3.5 fill-amber-500 text-amber-500" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                        {{ number_format($stat['rating'], 1) }}
+                                    </span>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -237,8 +242,8 @@
                             Saluran Rujukan (Referral)
                         </h4>
                         @if(isset($referralStats['top_source']) && $referralStats['top_source'] && $referralStats['total'] > 0)
-                            <span class="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
-                                🏆 Top: {{ $referralStats['top_source']['channel'] }}
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+                                Terbanyak: {{ $referralStats['top_source']['channel'] }}
                             </span>
                         @endif
                     </div>
@@ -255,7 +260,7 @@
                                             {{ $item['channel'] }}
                                         </span>
                                         @if($item['is_top'])
-                                            <span class="text-[9px] text-amber-600">★</span>
+                                            <svg class="w-3 h-3 fill-amber-500 text-amber-500 shrink-0" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                                         @endif
                                     </div>
                                     <span class="font-mono text-stone-900">{{ $item['count'] }} ({{ $item['percentage'] }}%)</span>
