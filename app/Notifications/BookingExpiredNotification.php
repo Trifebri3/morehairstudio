@@ -33,7 +33,7 @@ class BookingExpiredNotification extends Notification implements ShouldQueue
         $formattedDate = $this->booking->booking_date->format('d F Y');
         $startTime = $item ? substr($item->start_time, 0, 5) : '';
 
-        $message = "Booking Anda telah melewati batas waktu check-in.\n\n" .
+        $message = "Booking kamu telah melewati batas waktu check-in.\n\n" .
                    "• *Booking*: {$this->booking->booking_code}\n" .
                    "• *Jadwal*: {$formattedDate}, {$startTime} WIB\n\n" .
                    "Silakan melakukan booking kembali apabila ingin mendapatkan jadwal berikutnya.";

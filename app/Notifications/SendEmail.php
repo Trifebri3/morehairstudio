@@ -32,13 +32,13 @@ class SendEmail extends Notification
         $mail = (new MailMessage)
             ->subject('Konfirmasi Tiket Reservasi - More Hair Studio')
             ->greeting('Halo '.$this->booking->customer->name.',')
-            ->line('Pemesanan Anda telah berhasil dikonfirmasi. Berikut rincian reservasi Anda:')
+            ->line('Pemesanan kamu telah berhasil dikonfirmasi. Berikut rincian reservasi kamu:')
             ->line('Kode Booking: '.$this->booking->booking_code)
             ->line('Outlet: '.$this->booking->outlet->name)
             ->line('Tanggal: '.$bookingDate);
 
         if ($this->ticket && ! empty($this->ticket->pdf_path)) {
-            $mail->line('Detail tiket digital resmi Anda telah kami lampirkan dalam berkas PDF di email ini.')
+            $mail->line('Detail tiket digital resmi kamu telah kami lampirkan dalam berkas PDF di email ini.')
                 ->attach(public_path($this->ticket->pdf_path), [
                     'as' => 'Ticket-'.$this->booking->booking_code.'.pdf',
                     'mime' => 'application/pdf',

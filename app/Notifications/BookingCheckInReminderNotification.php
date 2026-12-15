@@ -32,7 +32,7 @@ class BookingCheckInReminderNotification extends Notification implements ShouldQ
         $item = $this->booking->items->first();
         $startTime = $item ? substr($item->start_time, 0, 5) : '';
 
-        $message = "Booking Anda dijadwalkan pukul {$startTime} WIB.\n" .
+        $message = "Booking kamu dijadwalkan pukul {$startTime} WIB.\n" .
                    "Mohon melakukan check-in ketika sudah tiba di outlet.";
 
         return [

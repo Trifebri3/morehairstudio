@@ -45,7 +45,7 @@ class ReviewController extends Controller
             'highlights.*' => 'string|max:60',
         ], [
             'rating.required' => 'Silakan pilih rating bintang 1 sampai 5 terlebih dahulu.',
-            'review.required' => 'Mohon tulis pengalaman atau testimoni singkat Anda.',
+            'review.required' => 'Mohon tulis pengalaman atau testimoni singkat kamu.',
             'review.min' => 'Testimoni minimal 5 karakter.',
         ]);
 

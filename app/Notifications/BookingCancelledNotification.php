@@ -34,7 +34,7 @@ class BookingCancelledNotification extends Notification implements ShouldQueue
         $startTime = $item ? substr($item->start_time, 0, 5) : '';
         $outletName = $this->booking->outlet->name;
 
-        $message = "Booking Anda telah dibatalkan.\n\n" .
+        $message = "Booking kamu telah dibatalkan.\n\n" .
                    "• *Booking*: {$this->booking->booking_code}\n" .
                    "• *Outlet*: {$outletName}\n" .
                    "• *Jadwal*: {$formattedDate} - {$startTime} WIB";

@@ -32,11 +32,11 @@ class WalkInBookingNotification extends Notification implements ShouldQueue
         $item = $this->booking->items->first();
         $serviceName = $item ? $item->service->name : 'Grooming Service';
 
-        $message = "Halo {$this->booking->customer->name},\n\nRegistrasi Walk-In Anda di *MORE Hair Studio* berhasil!\n\n" .
+        $message = "Halo {$this->booking->customer->name},\n\nRegistrasi Walk-In kamu di *MORE Hair Studio* berhasil!\n\n" .
                    "• *Booking ID*: {$this->booking->booking_code}\n" .
                    "• *Layanan*: {$serviceName}\n" .
                    "• *Tiket Digital & QR Code*: " . route('booking.ticket', ['code' => $this->booking->booking_code]) . "\n\n" .
-                   "• *Antrean Anda sedang diproses.* Silakan menunggu panggilan di lounge. Terima kasih!";
+                   "• *Antrean kamu sedang diproses.* Silakan menunggu panggilan di lounge. Terima kasih!";
 
         return [
             'to' => $to,

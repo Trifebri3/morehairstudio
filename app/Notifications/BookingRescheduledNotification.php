@@ -36,7 +36,7 @@ class BookingRescheduledNotification extends Notification implements ShouldQueue
 
         $serviceName = $item ? $item->service->name : 'Grooming Service';
 
-        $message = "Jadwal booking Anda berhasil diubah.\n\n" .
+        $message = "Jadwal booking kamu berhasil diubah.\n\n" .
                    "• *Booking ID*: {$this->booking->booking_code}\n" .
                    "• *Outlet*: {$outletName}\n" .
                    "• *Jadwal Baru*: {$formattedDate} pukul {$startTime} WIB\n\n" .

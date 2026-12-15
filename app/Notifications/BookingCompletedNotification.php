@@ -31,8 +31,8 @@ class BookingCompletedNotification extends Notification implements ShouldQueue
         $to = $this->resolveRecipient($notifiable);
 
         $message = "Halo {$this->booking->customer->name},\n\nTerima kasih telah melakukan perawatan di *MORE Hair Studio*!\n\n" .
-                   "Booking Anda dengan kode *{$this->booking->booking_code}* telah dinyatakan selesai. " .
-                   "Bagikan pengalaman Anda dan dapatkan voucher potongan untuk sesi berikutnya. Sampai jumpa kembali!";
+                   "Booking kamu dengan kode *{$this->booking->booking_code}* telah dinyatakan selesai. " .
+                   "Bagikan pengalaman kamu dan dapatkan voucher potongan untuk sesi berikutnya. Sampai jumpa kembali!";
 
         return [
             'to' => $to,

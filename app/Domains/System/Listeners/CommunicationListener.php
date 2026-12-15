@@ -123,8 +123,8 @@ class CommunicationListener
             $caption = "{$header}\n\n"
                 . "Halo *{$customerName}*,\n"
                 . ($isConfirmed
-                    ? "Reservasi Anda telah terkonfirmasi. Berikut detail E-Ticket & QR Code check-in Anda:\n\n"
-                    : "Terima kasih telah melakukan reservasi. Berikut detail E-Ticket & QR Code check-in Anda:\n\n")
+                    ? "Reservasi kamu telah terkonfirmasi. Berikut detail E-Ticket & QR Code check-in kamu:\n\n"
+                    : "Terima kasih telah melakukan reservasi. Berikut detail E-Ticket & QR Code check-in kamu:\n\n")
                 . "• *Kode Booking*: {$booking->booking_code}\n"
                 . "• *Passcode*: {$passcode}\n"
                 . "• *Cabang Studio*: {$outletName}\n"
@@ -164,8 +164,8 @@ class CommunicationListener
             : "E-Ticket & QR Reservasi {$booking->booking_code} - MORE Hair Studio";
 
         $introText = $isConfirmed
-            ? "Pemesanan reservasi Anda telah berhasil dikonfirmasi. Berikut adalah E-Ticket & QR Code resmi Anda:"
-            : "Terima kasih telah melakukan reservasi di MORE Hair Studio. Berikut adalah E-Ticket & QR Code reservasi Anda:";
+            ? "Pemesanan reservasi kamu telah berhasil dikonfirmasi. Berikut adalah E-Ticket & QR Code resmi kamu:"
+            : "Terima kasih telah melakukan reservasi di MORE Hair Studio. Berikut adalah E-Ticket & QR Code reservasi kamu:";
 
         $qrUrl = !empty($ticket->qr_code_path)
             ? asset($ticket->qr_code_path)
@@ -310,16 +310,16 @@ class CommunicationListener
                     $phone = PhoneNormalizer::normalize($rawPhone);
                     if ($action === 'checked_in') {
                         $title = '*PELANGGAN TIBA DI STUDIO (CHECK-IN)*';
-                        $intro = "Halo *{$stylist->name}*, klien Anda telah hadir dan check-in di studio:";
-                        $closing = 'Pelanggan menunggu di lounge, mohon segera persiapkan kursi dan peralatan Anda.';
+                        $intro = "Halo *{$stylist->name}*, klien kamu telah hadir dan check-in di studio:";
+                        $closing = 'Pelanggan menunggu di lounge, mohon segera persiapkan kursi dan peralatan kamu.';
                     } elseif ($action === 'confirmed') {
                         $title = '*RESERVASI KLIEN TERKONFIRMASI*';
                         $intro = "Halo *{$stylist->name}*, jadwal klien berikut telah terkonfirmasi:";
                         $closing = 'Mohon pastikan persiapan sesi sesuai jadwal di atas.';
                     } else {
                         $title = $isWalkIn ? '*SESI WALK-IN BARU*' : '*PEMBERITAHUAN RESERVASI KLIEN BARU*';
-                        $intro = "Halo *{$stylist->name}*, Anda mendapatkan jadwal klien baru:";
-                        $closing = 'Mohon periksa jadwal Anda dan persiapkan pelayanan terbaik.';
+                        $intro = "Halo *{$stylist->name}*, kamu mendapatkan jadwal klien baru:";
+                        $closing = 'Mohon periksa jadwal kamu dan persiapkan pelayanan terbaik.';
                     }
 
                     $msg = "{$title}\n\n{$intro}\n\n"
@@ -362,7 +362,7 @@ class CommunicationListener
                             </div>
 
                             <p>Halo <strong>" . e($stylist->name) . "</strong>,</p>
-                            <p>Anda memiliki jadwal klien di <strong>" . e($outletName) . "</strong> pada <strong>{$bookingDate} pukul {$timeRange}</strong>:</p>
+                            <p>Kamu memiliki jadwal klien di <strong>" . e($outletName) . "</strong> pada <strong>{$bookingDate} pukul {$timeRange}</strong>:</p>
 
                             <table style='width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13px;'>
                                 <tr style='border-bottom: 1px solid #f0f0f0;'><td style='padding: 8px 0; color: #666;'>Kode Booking:</td><td style='padding: 8px 0; font-weight: bold; text-align: right; font-family: monospace;'>{$booking->booking_code}</td></tr>

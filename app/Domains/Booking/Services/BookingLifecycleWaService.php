@@ -153,7 +153,9 @@ class BookingLifecycleWaService
                 || str_contains($body, 'SESI WALK-IN BARU')
                 || str_contains($body, 'PELANGGAN TIBA DI STUDIO')
                 || str_contains($body, 'Anda memiliki reservasi baru:')
-                || str_contains($body, 'Anda mendapatkan jadwal klien baru')) {
+                || str_contains($body, 'kamu memiliki reservasi baru:')
+                || str_contains($body, 'Anda mendapatkan jadwal klien baru')
+                || str_contains($body, 'kamu mendapatkan jadwal klien baru')) {
                 return false;
             }
 
@@ -184,7 +186,8 @@ class BookingLifecycleWaService
                 || stripos($body, 'KONFIRMASI KEHADIRAN') !== false
                 || stripos($body, 'KONFIRMASI JADWAL') !== false
                 || stripos($body, 'KONFIRMASI RESERVASI') !== false
-                || stripos($body, 'sesi reservasi Anda di') !== false;
+                || stripos($body, 'sesi reservasi Anda di') !== false
+                || stripos($body, 'sesi reservasi kamu di') !== false;
         });
 
         $thanksMsg = $customerMessages->first(function ($m) {
@@ -342,7 +345,7 @@ class BookingLifecycleWaService
 
                 $caption = "*E-TICKET & QR RESERVASI — MORE HAIR STUDIO*\n\n"
                     . "Halo *{$customerName}*,\n"
-                    . "Berikut adalah E-Ticket & detail reservasi Anda:\n\n"
+                    . "Berikut adalah E-Ticket & detail reservasi kamu:\n\n"
                     . "• *Kode Booking*: {$booking->booking_code}\n"
                     . "• *Passcode*: {$passcode}\n"
                     . "• *Cabang Studio*: {$outletName}\n"
@@ -374,24 +377,24 @@ class BookingLifecycleWaService
                 if ($isReminder20m) {
                     $msg = "*PENGINGAT & KONFIRMASI KEHADIRAN — MORE HAIR STUDIO*\n\n"
                         . "Halo *{$customerName}*,\n"
-                        . "Sesi grooming Anda di *{$outletName}* akan dimulai sekitar *{$minutesLeft} menit lagi*! Kursi dan Hair Artist Anda sudah kami siapkan:\n\n"
+                        . "Sesi grooming kamu di *{$outletName}* akan dimulai sekitar *{$minutesLeft} menit lagi*! Kursi dan Hair Artist kamu sudah kami siapkan:\n\n"
                         . "• *Kode Booking*: {$booking->booking_code}\n"
                         . "• *Layanan*: {$serviceNames}\n"
                         . "• *Hair Artist*: {$stylistName}\n"
                         . "• *Jadwal Sesi*: {$bookingDate} • {$timeRange}\n"
                         . "• *E-Ticket Check-In*: {$ticketUrl}\n\n"
-                        . "Apakah Anda sudah dalam perjalanan menuju studio? Mohon balas pesan ini untuk konfirmasi kehadiran agar slot Anda tetap kami jaga.\n\n"
+                        . "Apakah kamu sudah dalam perjalanan menuju studio? Mohon balas pesan ini untuk konfirmasi kehadiran agar slot kamu tetap kami jaga.\n\n"
                         . "Sampai jumpa sebentar lagi di *MORE Hair Studio*!";
                 } else {
                     $msg = "*KONFIRMASI KEHADIRAN & JADWAL — MORE HAIR STUDIO*\n\n"
                         . "Halo *{$customerName}*,\n"
-                        . "Kami ingin mengonfirmasi jadwal sesi Anda di *{$outletName}* agar kursi dan Hair Artist Anda siap tepat waktu:\n\n"
+                        . "Kami ingin mengonfirmasi jadwal sesi kamu di *{$outletName}* agar kursi dan Hair Artist kamu siap tepat waktu:\n\n"
                         . "• *Kode Booking*: {$booking->booking_code}\n"
                         . "• *Layanan*: {$serviceNames}\n"
                         . "• *Hair Artist*: {$stylistName}\n"
                         . "• *Tanggal & Jam*: {$bookingDate} • {$timeRange}\n"
                         . "• *E-Ticket Check-In*: {$ticketUrl}\n\n"
-                        . "Apakah Anda dapat hadir sesuai jadwal di atas? Mohon konfirmasi dengan membalas pesan ini dan hadir tepat waktu sesuai jadwal sesi. Sampai jumpa di studio!";
+                        . "Apakah kamu dapat hadir sesuai jadwal di atas? Mohon konfirmasi dengan membalas pesan ini dan hadir tepat waktu sesuai jadwal sesi. Sampai jumpa di studio!";
                 }
 
                 $res = CommunicationService::sendWhatsApp($phone, $msg, $booking->id);
@@ -412,18 +415,18 @@ class BookingLifecycleWaService
                 $webReviewUrl = url('/review/' . ($booking->booking_code ?: $booking->booking_token));
                 $repeatBookingUrl = url('/booking');
 
-                $msg = "*TERIMA KASIH TELAH TAMPIL LEBIH PERCAYA DIRI BERSAMA MORE!*\n\n"
+                $msg = "*TERIMA KASIH TELAH MEMPERCAYAKAN PERSONA KAMU BERSAMA MORE!*\n\n"
                     . "Halo *{$customerName}*,\n"
-                    . "Terima kasih banyak sudah mempercayakan gaya rambut Anda di *{$outletName}* bersama Hair Artist *{$stylistName}* untuk layanan *{$serviceNames}*.\n\n"
-                    . "Kami harap hasil potongan & pengalaman sesi hari ini membuat Anda tampil makin maksimal!\n\n"
-                    . "*1. Dukung MORE dengan Bintang 5 di Google Review:*\n"
-                    . "Masukan singkat Anda sangat berarti agar kami terus menjadi barbershop terbaik untuk Anda:\n"
+                    . "Terima kasih banyak sudah mempercayakan gaya rambut kamu di *{$outletName}* bersama Hair Artist *{$stylistName}* untuk layanan *{$serviceNames}*.\n\n"
+                    . "Kami harap hasil potongan & pengalaman sesi hari ini bikin kamu tampil makin maksimal!\n\n"
+                    . "*1. Berkenan dukung MORE? Review kami dengan Bintang 5 di Google Review:*\n"
+                    . "Masukan singkat kamu sangat berarti agar kami terus menjadi barbershop terbaik untuk kamu:\n"
                     . "{$googleReviewUrl}\n\n"
-                    . "*2. Tulis Testimoni & Kepuasan Anda (Tampil Langsung di Web MORE):*\n"
-                    . "Bagikan kesan & penilaian Anda selama dilayani oleh *{$stylistName}* di sini:\n"
+                    . "*2. Juga sampaikan Testimoni & Kepuasan kamu (Tampil Langsung di Web MORE):*\n"
+                    . "Bagikan kesan & penilaian kamu selama dilayani oleh *{$stylistName}* di sini:\n"
                     . "{$webReviewUrl}\n\n"
-                    . "*Jaga Gaya Rambut Tetap Presisi & Fresh!*\n"
-                    . "Agar potongan selalu rapi dan proporsional, kami tunggu kunjungan Anda berikutnya dalam *3–4 minggu ke depan*. Reservasi ulang bebas antre cukup 30 detik di:\n"
+                    . "*Jadikan persona dan gaya rambut kamu selalu fresh dan on point!*\n"
+                    . "Kami tunggu kunjungan kamu berikutnya dalam *3–4 minggu ke depan*. Reservasi ulang bebas antre cukup 30 detik di:\n"
                     . "{$repeatBookingUrl}\n\n"
                     . "Sampai jumpa kembali di *MORE Hair Studio* — *Define You More!*";
 

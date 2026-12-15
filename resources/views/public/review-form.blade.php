@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
 @section('title', 'Review & Testimoni — MORE Hair Studio')
-@section('meta_description', 'Berikan rating singkat dan testimoni Anda untuk MORE Hair Studio.')
+@section('meta_description', 'Berikan rating singkat dan testimoni kamu untuk MORE Hair Studio.')
 
 @section('content')
 @php
@@ -23,11 +23,11 @@
         <div class="text-center">
             <img src="{{ asset('logo/logo.png') }}" alt="MORE Hair Studio" class="h-9 mx-auto mb-3 object-contain">
             <h1 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">
-                {{ $submitted ? 'Terima Kasih atas Ulasan Anda!' : 'Nilai Pengalaman Anda' }}
+                {{ $submitted ? 'Terima Kasih atas Ulasan Kamu!' : 'Nilai Pengalaman Kamu' }}
             </h1>
             <p class="text-xs text-stone-500 mt-1">
                 {{ $submitted
-                    ? 'Testimoni Anda langsung tampil di website resmi MORE Hair Studio.'
+                    ? 'Testimoni kamu langsung tampil di website resmi MORE Hair Studio.'
                     : 'Cukup 20 detik — otomatis tersinkron ke website MORE.' }}
             </p>
         </div>
@@ -142,7 +142,7 @@
                 {{-- Step 2: Simple Testimonial Input --}}
                 <div>
                     <label for="review-text" class="block text-xs font-bold text-stone-700 mb-1.5">
-                        Testimoni Singkat ({{ $booking->customer?->name ?? 'Anda' }})
+                        Testimoni Singkat ({{ $booking->customer?->name ?? 'Kamu' }})
                     </label>
                     <textarea id="review-text" name="review" rows="3" required minlength="5" maxlength="1200"
                               placeholder="Tulis kesan singkat hasil potongan atau pelayanan hari ini..."

@@ -34,13 +34,13 @@ class BookingCreatedNotification extends Notification implements ShouldQueue
         $formattedDate = $this->booking->booking_date->format('d F Y');
         $startTime = $item ? substr($item->start_time, 0, 5) : '';
 
-        $message = "Halo {$this->booking->customer->name},\n\nBooking Anda di *MORE Hair Studio* telah dibuat!\n\n" .
+        $message = "Halo {$this->booking->customer->name},\n\nBooking kamu di *MORE Hair Studio* telah dibuat!\n\n" .
                    "• *Kode Booking*: {$this->booking->booking_code}\n" .
                    "• *Layanan*: {$serviceName}\n" .
                    "• *Tanggal*: {$formattedDate}\n" .
                    "• *Jam*: {$startTime} WIB\n" .
                    "• *Tiket Digital & QR Code*: " . route('booking.ticket', ['code' => $this->booking->booking_code]) . "\n\n" .
-                   "Status booking Anda saat ini adalah menunggu konfirmasi. Terima kasih!";
+                   "Status booking kamu saat ini adalah menunggu konfirmasi. Terima kasih!";
 
         return [
             'to' => $to,

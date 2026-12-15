@@ -34,12 +34,12 @@ class BookingReminderNotification extends Notification implements ShouldQueue
         $startTime = $item ? substr($item->start_time, 0, 5) : '';
         $outletName = $this->booking->outlet->name;
 
-        $message = "Halo {$this->booking->customer->name},\n\nIni adalah pengingat untuk jadwal perawatan Anda di *MORE Hair Studio*:\n\n" .
+        $message = "Halo {$this->booking->customer->name},\n\nIni adalah pengingat untuk jadwal perawatan kamu di *MORE Hair Studio*:\n\n" .
                    "• *Booking ID*: {$this->booking->booking_code}\n" .
                    "• *Outlet*: {$outletName}\n" .
                    "• *Tanggal*: {$formattedDate}\n" .
                    "• *Jam*: {$startTime} WIB\n\n" .
-                   "Kami tunggu kedatangan Anda!";
+                   "Kami tunggu kedatangan kamu!";
 
         return [
             'to' => $to,

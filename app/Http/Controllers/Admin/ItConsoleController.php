@@ -498,7 +498,7 @@ class ItConsoleController extends Controller
 
         $waCaption = "[UJI E-TICKET QR — TERISOLASI]\n\n" .
             "Halo *{$customerName}*,\n" .
-            "Berikut adalah E-Ticket & QR Code reservasi (Simulasi IT) Anda di *MORE Hair Studio*:\n\n" .
+            "Berikut adalah E-Ticket & QR Code reservasi (Simulasi IT) kamu di *MORE Hair Studio*:\n\n" .
             "• *Kode Booking*: {$dummyCode}\n" .
             "• *Passcode*: {$dummyPasscode}\n" .
             "• *Studio*: {$outletName}\n" .
@@ -619,7 +619,7 @@ class ItConsoleController extends Controller
 
         $stylistWaText = "[UJI NOTIFIKASI CAPSTER / STYLIST — TERISOLASI]\n\n" .
             "*PEMBERITAHUAN RESERVASI KLIEN BARU*\n\n" .
-            "Halo *{$stylistName}*, Anda memiliki jadwal klien baru (Simulasi IT):\n\n" .
+            "Halo *{$stylistName}*, kamu memiliki jadwal klien baru (Simulasi IT):\n\n" .
             "• *Kode Booking*: {$dummyCode}\n" .
             "• *Nama Klien*: {$customerName}\n" .
             "• *No. HP Klien*: " . self::LOCKED_WA_DISPLAY . "\n" .
@@ -627,7 +627,7 @@ class ItConsoleController extends Controller
             "• *Layanan*: {$serviceName}\n" .
             "• *Tanggal*: {$bookingDateFormatted}\n" .
             "• *Jam Sesi*: {$bookingTime} WIB\n\n" .
-            "Mohon periksa jadwal Anda dan persiapkan pelayanan terbaik.\n" .
+            "Mohon periksa jadwal kamu dan persiapkan pelayanan terbaik.\n" .
             "(Data uji terisolasi — 0 write ke database.)";
 
         $stylistEmailSubject = "[UJI SANDBOX CAPSTER] Klien Baru {$customerName} — {$bookingDateFormatted} {$bookingTime} WIB ({$dummyCode})";
@@ -641,7 +641,7 @@ class ItConsoleController extends Controller
                     <p style='color: #0A3D91; font-size: 11px; font-weight: bold; text-transform: uppercase; margin-top: 4px;'>Notifikasi Jadwal Hair Artist / Capster</p>
                 </div>
                 <p>Halo <strong>" . e($stylistName) . "</strong>,</p>
-                <p>Anda mendapatkan jadwal klien baru di <strong>" . e($outletName) . "</strong> pada <strong>{$bookingDateFormatted} pukul " . e($bookingTime) . " WIB</strong>:</p>
+                <p>Kamu mendapatkan jadwal klien baru di <strong>" . e($outletName) . "</strong> pada <strong>{$bookingDateFormatted} pukul " . e($bookingTime) . " WIB</strong>:</p>
                 <table style='width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13px;'>
                     <tr style='border-bottom: 1px solid #f0f0f0;'><td style='padding: 8px 0; color: #666;'>Kode Booking:</td><td style='padding: 8px 0; font-weight: bold; text-align: right; font-family: monospace;'>{$dummyCode}</td></tr>
                     <tr style='border-bottom: 1px solid #f0f0f0;'><td style='padding: 8px 0; color: #666;'>Nama Klien:</td><td style='padding: 8px 0; font-weight: bold; text-align: right;'>" . e($customerName) . "</td></tr>
@@ -1478,7 +1478,7 @@ class ItConsoleController extends Controller
             'booking_created' => [
                 'type' => 'text',
                 'message' => "[IT SANDBOX — SIMULASI BOOKING CREATED]\n\n" .
-                    "Halo IT Tester (Dummy),\n\nBooking Anda di *MORE Hair Studio* telah dibuat!\n\n" .
+                    "Halo IT Tester (Dummy),\n\nBooking kamu di *MORE Hair Studio* telah dibuat!\n\n" .
                     "• *Kode Booking*: {$dummyCode}\n" .
                     "• *Layanan*: Signature Haircut & Styling (Sandbox)\n" .
                     "• *Tanggal*: {$dummyDate}\n" .
@@ -1489,7 +1489,7 @@ class ItConsoleController extends Controller
             'booking_confirmed' => [
                 'type' => 'text',
                 'message' => "[IT SANDBOX — SIMULASI BOOKING CONFIRMED]\n\n" .
-                    "Halo IT Tester (Dummy),\n\nReservasi *{$dummyCode}* Anda pada {$dummyDate} pukul 14:00 WIB telah *DIKONFIRMASI* oleh tim *MORE Hair Studio*.\n\n" .
+                    "Halo IT Tester (Dummy),\n\nReservasi *{$dummyCode}* kamu pada {$dummyDate} pukul 14:00 WIB telah *DIKONFIRMASI* oleh tim *MORE Hair Studio*.\n\n" .
                     "Mohon hadir tepat waktu sesuai jadwal sesi. (Pesan simulasi terisolasi)",
             ],
             'booking_rescheduled' => [
