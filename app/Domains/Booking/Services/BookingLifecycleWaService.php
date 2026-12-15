@@ -20,10 +20,10 @@ class BookingLifecycleWaService
     public const TEMPLATE_CONFIRM = 'wa_stage_confirm';
     public const TEMPLATE_THANKS = 'wa_stage_thanks';
 
-    public const DEFAULT_GOOGLE_REVIEW_URL = 'https://www.google.com/maps/search/?api=1&query=MORE+Hair+Studio+Bandung';
+    public const DEFAULT_GOOGLE_REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJF7KrIrnnaC4RuO5ePlOuOaE';
 
     /**
-     * Resolve configurable Google Review URL from settings table with clean fallback.
+     * Resolve configurable Google Review URL from settings table with official Place ID fallback.
      */
     public static function getGoogleReviewUrl(?Booking $booking = null): string
     {
@@ -36,8 +36,15 @@ class BookingLifecycleWaService
             // Fallback below
         }
 
-        $outletName = $booking?->outlet?->name ?: 'MORE Hair Studio Bandung';
-        return 'https://www.google.com/maps/search/?api=1&query=' . urlencode($outletName);
+        return self::DEFAULT_GOOGLE_REVIEW_URL;
+    }
+
+    /**
+     * Branded short link (e.g. https://defineyoumore.com/googlereview) that redirects to official Google Review.
+     */
+    public static function getShortGoogleReviewUrl(): string
+    {
+        return url('/googlereview');
     }
 
     /**
@@ -401,8 +408,8 @@ class BookingLifecycleWaService
             }
 
             if ($stage === self::STAGE_THANKS) {
-                $googleReviewUrl = self::getGoogleReviewUrl($booking);
-                $webReviewUrl = route('review.show', ['token' => $booking->booking_token ?: $booking->booking_code]);
+                $googleReviewUrl = self::getShortGoogleReviewUrl();
+                $webReviewUrl = url('/review/' . ($booking->booking_code ?: $booking->booking_token));
                 $repeatBookingUrl = url('/booking');
 
                 $msg = "*TERIMA KASIH TELAH TAMPIL LEBIH PERCAYA DIRI BERSAMA MORE!*\n\n"

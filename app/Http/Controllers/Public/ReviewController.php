@@ -21,7 +21,7 @@ class ReviewController extends Controller
             ->with(['customer', 'outlet', 'stylist', 'items.service', 'review'])
             ->firstOrFail();
 
-        $googleReviewUrl = BookingLifecycleWaService::getGoogleReviewUrl($booking);
+        $googleReviewUrl = BookingLifecycleWaService::getShortGoogleReviewUrl();
         $existingReview = $booking->review;
 
         return view('public.review-form', compact('booking', 'googleReviewUrl', 'existingReview'));
@@ -81,7 +81,7 @@ class ReviewController extends Controller
         }
 
         return redirect()
-            ->route('review.show', ['token' => $booking->booking_token ?: $booking->booking_code])
+            ->route('review.show', ['token' => $booking->booking_code ?: $booking->booking_token])
             ->with('review_submitted', true);
     }
 }

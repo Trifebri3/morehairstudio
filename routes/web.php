@@ -15,6 +15,14 @@ Route::get('/outlets/{slug}', [\App\Http\Controllers\PublicController::class, 'o
 Route::get('/terms', [\App\Http\Controllers\PublicController::class, 'terms'])->name('terms');
 Route::get('/privacy', [\App\Http\Controllers\PublicController::class, 'privacy'])->name('privacy');
 
+// Branded Short Redirect Link for Official Google Review (auto-reads Settings)
+Route::get('/googlereview', function () {
+    return redirect()->away(\App\Domains\Booking\Services\BookingLifecycleWaService::getGoogleReviewUrl());
+})->name('google.review');
+Route::get('/googlerevirew', function () {
+    return redirect()->away(\App\Domains\Booking\Services\BookingLifecycleWaService::getGoogleReviewUrl());
+});
+
 // Verified Customer Satisfaction Review & Testimonial (Auto-Syncs to Website)
 Route::get('/review/{token}', [\App\Http\Controllers\Public\ReviewController::class, 'show'])->name('review.show');
 Route::post('/review/{token}', [\App\Http\Controllers\Public\ReviewController::class, 'store'])->middleware('throttle:15,1')->name('review.store');

@@ -1,184 +1,163 @@
 @extends('layouts.public')
 
-@section('title', 'Penilaian & Testimoni Pelanggan — MORE Hair Studio')
-@section('meta_description', 'Bagikan pengalaman dan penilaian kepuasan Anda setelah layanan di MORE Hair Studio.')
+@section('title', 'Review & Testimoni — MORE Hair Studio')
+@section('meta_description', 'Berikan rating singkat dan testimoni Anda untuk MORE Hair Studio.')
 
 @section('content')
 @php
     $serviceNames = $booking->items->map(fn($i) => $i->service?->name)->filter()->implode(', ') ?: 'Layanan Studio';
     $submitted = session('review_submitted') || $existingReview !== null;
-    $highlightOptions = [
-        'Hasil Potongan Presisi',
-        'Konsultasi Detail & Ramah',
-        'Hair Artist Profesional',
-        'Studio Bersih & Nyaman',
-        'Pelayanan Tepat Waktu',
-        'Styling Mudah Diatur',
+    $stylist = $booking->stylist;
+    $stylistInitial = strtoupper(substr($stylist?->name ?? 'M', 0, 1));
+    $quickChips = [
+        'Potongan rapi & presisi',
+        'Capster ramah & detail',
+        'Studio bersih & nyaman',
+        'Hasil sesuai ekspektasi',
     ];
 @endphp
 
-<section class="min-h-[82vh] bg-stone-50 py-12 sm:py-16 px-4 font-sans">
-    <div class="max-w-xl mx-auto">
-        {{-- Top Brand Header --}}
-        <div class="text-center mb-8">
-            <img src="{{ asset('logo/logo.png') }}" alt="MORE Hair Studio" class="h-10 mx-auto mb-3 object-contain">
-            <span class="inline-block text-[11px] font-mono font-bold uppercase tracking-widest text-[#c9512d] bg-[#faede7] px-3 py-1 rounded-full">
-                Verified Guest Feedback
-            </span>
-            <h1 class="text-2xl sm:text-3xl font-black text-stone-900 mt-3 tracking-tight">
-                {{ $submitted ? 'Terima Kasih atas Testimoni Anda!' : 'Bagaimana Pengalaman Anda di MORE?' }}
+<section class="min-h-[78vh] bg-stone-50 py-10 sm:py-14 px-4 font-sans">
+    <div class="max-w-md mx-auto space-y-5">
+        {{-- Compact Brand Header --}}
+        <div class="text-center">
+            <img src="{{ asset('logo/logo.png') }}" alt="MORE Hair Studio" class="h-9 mx-auto mb-3 object-contain">
+            <h1 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">
+                {{ $submitted ? 'Terima Kasih atas Ulasan Anda!' : 'Nilai Pengalaman Anda' }}
             </h1>
-            <p class="text-xs sm:text-sm text-stone-500 mt-1.5 leading-relaxed">
+            <p class="text-xs text-stone-500 mt-1">
                 {{ $submitted
-                    ? 'Penilaian & testimoni Anda telah otomatis tersinkronisasi dan tayang di website resmi MORE Hair Studio.'
-                    : 'Ulasan singkat Anda membantu kami terus menjaga kualitas layanan dan otomatis tampil sebagai testimoni terverifikasi di website MORE.' }}
+                    ? 'Testimoni Anda langsung tampil di website resmi MORE Hair Studio.'
+                    : 'Cukup 20 detik — otomatis tersinkron ke website MORE.' }}
             </p>
         </div>
 
-        {{-- Verified Booking Summary Pill --}}
-        <div class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 mb-6 shadow-2xs">
-            <div class="flex items-center justify-between gap-3 border-b border-stone-100 pb-3 mb-3">
-                <div>
-                    <p class="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Tamu Terverifikasi</p>
-                    <p class="text-sm font-bold text-stone-900">{{ $booking->customer?->name ?? 'Pelanggan MORE' }}</p>
+        {{-- Auto-Selected Capster & Studio Card --}}
+        <div class="bg-white border border-stone-200 rounded-2xl p-4 shadow-2xs flex items-center gap-3.5">
+            @if(!empty($stylist?->photo))
+                <img src="{{ asset($stylist->photo) }}" alt="{{ $stylist->name }}" class="w-12 h-12 rounded-xl object-cover border border-stone-200 shrink-0">
+            @else
+                <div class="w-12 h-12 rounded-xl bg-stone-900 text-white font-bold text-base flex items-center justify-center shrink-0">
+                    {{ $stylistInitial }}
                 </div>
-                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700">{{ $booking->booking_code }}</span>
-            </div>
-            <div class="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                    <span class="text-stone-400 block text-[11px]">Layanan</span>
-                    <span class="font-semibold text-stone-800">{{ $serviceNames }}</span>
+            @endif
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                        Capster Terpilih Otomatis
+                    </span>
                 </div>
-                <div>
-                    <span class="text-stone-400 block text-[11px]">Hair Artist</span>
-                    <span class="font-semibold text-stone-800">{{ $booking->stylist?->name ?? 'MORE Hair Artist' }}</span>
-                </div>
-                <div>
-                    <span class="text-stone-400 block text-[11px]">Cabang Studio</span>
-                    <span class="font-semibold text-stone-800">{{ $booking->outlet?->name ?? 'MORE Hair Studio' }}</span>
-                </div>
-                <div>
-                    <span class="text-stone-400 block text-[11px]">Tanggal Kunjungan</span>
-                    <span class="font-semibold text-stone-800">{{ $booking->booking_date ? $booking->booking_date->format('d M Y') : '-' }}</span>
-                </div>
+                <p class="text-sm font-bold text-stone-900 truncate mt-1">{{ $stylist?->name ?? 'MORE Hair Artist' }}</p>
+                <p class="text-[11px] text-stone-500 truncate">
+                    {{ $booking->outlet?->name ?? 'MORE Hair Studio' }} &bull; {{ $serviceNames }}
+                </p>
             </div>
         </div>
 
         @if($submitted && $existingReview)
-            {{-- SUBMITTED STATE: Auto-synced confirmation + Google Review + Repeat Order CTAs --}}
-            <div class="bg-white border border-emerald-200 rounded-2xl p-6 shadow-xs space-y-5">
-                <div class="flex items-center gap-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-semibold">
-                    <svg class="w-5 h-5 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            {{-- SUBMITTED STATE --}}
+            <div class="bg-white border border-emerald-200 rounded-2xl p-5 shadow-xs space-y-4">
+                <div class="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold">
+                    <svg class="w-4 h-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
-                    <span>Testimoni Anda sudah langsung tayang di halaman utama website MORE Hair Studio.</span>
+                    <span>Testimoni untuk <strong>{{ $stylist?->name ?? 'MORE' }}</strong> sudah tayang di web!</span>
                 </div>
 
-                <div class="p-4 rounded-xl bg-stone-50 border border-stone-200/80 space-y-2">
-                    <div class="flex items-center gap-1 text-[#c9512d] text-lg">
+                <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 space-y-1.5">
+                    <div class="flex items-center gap-1 text-[#c9512d] text-base">
                         @for($i = 1; $i <= 5; $i++)
                             <span>{{ $i <= $existingReview->rating ? '★' : '☆' }}</span>
                         @endfor
-                        <span class="text-xs font-bold text-stone-700 ml-2">{{ $existingReview->rating }}/5</span>
+                        <span class="text-xs font-bold text-stone-700 ml-1">{{ $existingReview->rating }}/5</span>
                     </div>
-                    <p class="text-sm text-stone-700 italic leading-relaxed">&ldquo;{!! nl2br(e($existingReview->review)) !!}&rdquo;</p>
+                    <p class="text-xs sm:text-sm text-stone-700 italic leading-relaxed">&ldquo;{!! nl2br(e($existingReview->review)) !!}&rdquo;</p>
                 </div>
 
-                <div class="space-y-3 pt-2">
+                <div class="space-y-2.5 pt-1">
                     <a href="{{ $googleReviewUrl }}" target="_blank" rel="noopener noreferrer"
-                       class="w-full py-3.5 px-5 rounded-xl bg-[#0A3D91] hover:bg-[#082f72] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition shadow-xs">
+                       class="w-full py-3 px-4 rounded-xl bg-[#0A3D91] hover:bg-[#082f72] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
                         </svg>
-                        <span>Beri Juga Bintang 5 di Google Review</span>
+                        <span>Beri Bintang 5 di Google Review</span>
                     </a>
-
                     <a href="{{ route('booking.index') }}"
-                       class="w-full py-3.5 px-5 rounded-xl bg-[#c9512d] hover:bg-[#b04221] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition shadow-xs">
-                        <span>Booking Kunjungan Berikutnya Tanpa Antre</span>
+                       class="w-full py-3 px-4 rounded-xl bg-[#c9512d] hover:bg-[#b04221] text-white text-xs sm:text-sm font-bold flex items-center justify-center transition">
+                        Booking Kunjungan Berikutnya
                     </a>
-
                     <a href="{{ route('home') }}#guest-reviews"
-                       class="w-full py-3 px-5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold flex items-center justify-center transition">
-                        Lihat Testimoni di Website MORE
+                       class="w-full py-2.5 px-4 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold flex items-center justify-center transition">
+                        Lihat Testimoni di Web MORE
                     </a>
                 </div>
             </div>
         @else
-            {{-- INTERACTIVE REVIEW & TESTIMONIAL FORM --}}
-            <form method="POST" action="{{ route('review.store', ['token' => $booking->booking_token ?: $booking->booking_code]) }}"
-                  x-data="{ rating: {{ (int) old('rating', 5) }}, selectedTags: [] }"
-                  class="bg-white border border-stone-200 rounded-2xl p-6 shadow-xs space-y-6">
+            {{-- ULTRA-SIMPLE 2-STEP REVIEW FORM --}}
+            <form method="POST" action="{{ route('review.store', ['token' => $booking->booking_code ?: $booking->booking_token]) }}"
+                  x-data="{ rating: {{ (int) old('rating', 5) }} }"
+                  class="bg-white border border-stone-200 rounded-2xl p-5 shadow-xs space-y-5">
                 @csrf
 
                 @if($errors->any())
-                    <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs space-y-1">
+                    <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs space-y-1">
                         @foreach($errors->all() as $err)
                             <div>{{ $err }}</div>
                         @endforeach
                     </div>
                 @endif
 
-                {{-- 1. Star Rating Picker --}}
+                {{-- Step 1: Star Rating --}}
                 <div class="text-center">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-3">
-                        Tingkat Kepuasan Anda
-                    </label>
+                    <p class="text-xs font-bold text-stone-700 mb-2.5">
+                        Kasih rating untuk <span class="text-[#c9512d]">{{ $stylist?->name ?? 'MORE Hair Studio' }}</span>
+                    </p>
                     <input type="hidden" name="rating" :value="rating">
                     <div class="inline-flex items-center gap-2">
                         @for($star = 1; $star <= 5; $star++)
                             <button type="button" @click="rating = {{ $star }}"
-                                    class="w-11 h-11 rounded-xl border flex items-center justify-center text-2xl transition transform hover:scale-105"
+                                    class="w-11 h-11 rounded-xl border flex items-center justify-center text-2xl transition active:scale-95"
                                     :class="rating >= {{ $star }} ? 'bg-[#faede7] border-[#c9512d] text-[#c9512d]' : 'bg-stone-50 border-stone-200 text-stone-300'">
                                 ★
                             </button>
                         @endfor
                     </div>
-                    <p class="text-xs font-semibold text-stone-600 mt-2"
-                       x-text="rating === 5 ? 'Sangat Puas — Luar Biasa!' : (rating === 4 ? 'Puas — Hasil Rapi & Nyaman' : (rating === 3 ? 'Cukup Baik' : (rating === 2 ? 'Perlu Perbaikan' : 'Kurang Puas')))">
+                    <p class="text-xs font-semibold text-stone-600 mt-1.5"
+                       x-text="rating === 5 ? 'Sangat Puas!' : (rating === 4 ? 'Puas & Rapi' : (rating === 3 ? 'Cukup Baik' : (rating === 2 ? 'Kurang Maksimal' : 'Perlu Perbaikan')))">
                     </p>
                 </div>
 
-                {{-- 2. Quick Highlights --}}
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-2.5">
-                        Hal yang Paling Anda Sukai (Opsional)
-                    </label>
-                    <div class="flex flex-wrap gap-2">
-                        @foreach($highlightOptions as $opt)
-                            <label class="cursor-pointer select-none">
-                                <input type="checkbox" name="highlights[]" value="{{ $opt }}" class="peer sr-only">
-                                <span class="inline-block px-3 py-1.5 rounded-full border border-stone-200 bg-stone-50 text-xs font-medium text-stone-600 peer-checked:bg-stone-900 peer-checked:text-white peer-checked:border-stone-900 transition">
-                                    {{ $opt }}
-                                </span>
-                            </label>
-                        @endforeach
-                    </div>
+                {{-- Optional 1-Tap Chips --}}
+                <div class="flex flex-wrap justify-center gap-1.5">
+                    @foreach($quickChips as $chip)
+                        <label class="cursor-pointer select-none">
+                            <input type="checkbox" name="highlights[]" value="{{ $chip }}" class="peer sr-only">
+                            <span class="inline-block px-2.5 py-1 rounded-full border border-stone-200 bg-stone-50 text-[11px] font-medium text-stone-600 peer-checked:bg-stone-900 peer-checked:text-white peer-checked:border-stone-900 transition">
+                                {{ $chip }}
+                            </span>
+                        </label>
+                    @endforeach
                 </div>
 
-                {{-- 3. Testimonial Text --}}
+                {{-- Step 2: Simple Testimonial Input --}}
                 <div>
-                    <label for="review-text" class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-2">
-                        Testimoni &amp; Kesan Anda
+                    <label for="review-text" class="block text-xs font-bold text-stone-700 mb-1.5">
+                        Testimoni Singkat ({{ $booking->customer?->name ?? 'Anda' }})
                     </label>
-                    <textarea id="review-text" name="review" rows="4" required minlength="5" maxlength="1200"
-                              placeholder="Ceritakan pengalaman konsultasi, hasil potongan rambut, atau pelayanan Hair Artist Anda..."
-                              class="w-full rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-[#c9512d] focus:ring-0 px-4 py-3 text-sm text-stone-800 placeholder-stone-400 transition">{{ old('review') }}</textarea>
-                    <p class="text-[11px] text-stone-400 mt-1.5">
-                        Testimoni akan otomatis tampil pada bagian ulasan pelanggan terverifikasi di website MORE Hair Studio.
-                    </p>
+                    <textarea id="review-text" name="review" rows="3" required minlength="5" maxlength="1200"
+                              placeholder="Tulis kesan singkat hasil potongan atau pelayanan hari ini..."
+                              class="w-full rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-[#c9512d] focus:ring-0 px-3.5 py-2.5 text-sm text-stone-800 placeholder-stone-400 transition">{{ old('review') }}</textarea>
                 </div>
 
                 <button type="submit"
-                        class="w-full py-3.5 px-6 rounded-xl bg-stone-900 hover:bg-[#c9512d] text-white text-sm font-bold tracking-wide transition shadow-xs">
-                    Kirim Testimoni &amp; Penilaian
+                        class="w-full py-3.5 px-5 rounded-xl bg-stone-900 hover:bg-[#c9512d] text-white text-sm font-bold transition shadow-xs">
+                    Kirim Testimoni Sekarang
                 </button>
 
-                <div class="pt-3 border-t border-stone-100 text-center">
-                    <p class="text-[11px] text-stone-500 mb-2">Ingin langsung menulis ulasan di Google Maps juga?</p>
+                <div class="pt-2 border-t border-stone-100 text-center">
                     <a href="{{ $googleReviewUrl }}" target="_blank" rel="noopener noreferrer"
-                       class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0A3D91] hover:underline">
-                        <span>Buka Halaman Google Review MORE Hair Studio &rarr;</span>
+                       class="text-xs font-semibold text-[#0A3D91] hover:underline">
+                        Tulis juga di Google Review &rarr;
                     </a>
                 </div>
             </form>
