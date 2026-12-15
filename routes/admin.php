@@ -109,6 +109,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/eticket/test', [\App\Http\Controllers\Admin\ItConsoleController::class, 'sendEticketTest'])->name('eticket.test');
         Route::post('/system/probe', [\App\Http\Controllers\Admin\ItConsoleController::class, 'probeSystem'])->name('system.probe');
         Route::post('/backup/run', [\App\Http\Controllers\Admin\ItConsoleController::class, 'runBackupNow'])->name('backup.run');
+        Route::post('/report/daily', [\App\Http\Controllers\Admin\ItConsoleController::class, 'sendDailyReportNow'])->name('report.daily');
+        Route::post('/report/incident-test', [\App\Http\Controllers\Admin\ItConsoleController::class, 'sendIncidentTestNow'])->name('report.incident-test');
         Route::get('/security-events', [\App\Http\Controllers\Admin\ItConsoleController::class, 'securityEvents'])->name('security-events');
         Route::get('/activity-logs', [\App\Http\Controllers\Admin\ItConsoleController::class, 'activityLogs'])->name('activity-logs');
         Route::get('/telemetry', [\App\Http\Controllers\Admin\ItConsoleController::class, 'telemetryData'])->name('telemetry');

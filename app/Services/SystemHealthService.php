@@ -147,6 +147,27 @@ class SystemHealthService
             }
         }
 
+        // Real-time Incident Email Alert whenever SLA health status degrades or goes down
+        if ($persist && in_array($snapshot['status'], ['down', 'degraded'], true)) {
+            ItReportAndAlertService::sendIncidentAlert(
+                'sla_health_' . $snapshot['status'],
+                $snapshot['status'] === 'down' ? 'critical' : 'high',
+                $snapshot['status'] === 'down'
+                    ? 'Layanan Sistem DOWN (Database / Storage Bermasalah)'
+                    : 'Kesehatan Sistem Menurun (SLA Degraded)',
+                [
+                    'Status SLA' => strtoupper($snapshot['status']),
+                    'Database OK' => $snapshot['db_ok'] ? 'YA (' . $snapshot['db_latency_ms'] . ' ms)' : 'GAGAL: ' . ($snapshot['details']['db_error'] ?? '-'),
+                    'Cache OK' => $snapshot['cache_ok'] ? 'YA (' . $snapshot['cache_latency_ms'] . ' ms)' : 'GAGAL: ' . ($snapshot['details']['cache_error'] ?? '-'),
+                    'Storage Writable' => $snapshot['storage_ok'] ? 'YA' : 'TIDAK',
+                    'Disk Terpakai' => ($snapshot['disk_used_pct'] ?? '-') . '% (Sisa ' . ($snapshot['disk_free_gb'] ?? '-') . ' GB)',
+                    'Failed Jobs' => $snapshot['failed_jobs'],
+                    'Error 1 Jam Terakhir' => $snapshot['errors_last_hour'],
+                ],
+                'sla_health_' . $snapshot['status']
+            );
+        }
+
         return $snapshot;
     }
 

@@ -76,6 +76,17 @@ Schedule::command('db:backup --retention=7')
     ->dailyAt('02:00')
     ->onFailure(function () {
         Illuminate\Support\Facades\Log::error('Scheduled daily database backup failed at 02:00 AM.');
+        \App\Services\ItReportAndAlertService::sendIncidentAlert(
+            'database_backup_failed',
+            'critical',
+            'Auto-Backup Database Harian (02:00 WIB) Gagal',
+            [
+                'Perintah' => 'php artisan db:backup --retention=7',
+                'Waktu' => now()->format('d M Y H:i:s') . ' WIB',
+                'Saran' => 'Periksa ruang disk server dan izin folder storage/app/backups melalui IT Console.',
+            ],
+            'daily_backup_failed'
+        );
     });
 
 // Automated System Health & SLA Uptime Monitoring Probe (every 5 minutes)
@@ -85,4 +96,17 @@ Artisan::command('it:health-check', function () {
 })->purpose('Capture system health and SLA uptime snapshot for IT Console');
 
 Schedule::command('it:health-check')->everyFiveMinutes();
+
+// Automated Daily IT & Operations Executive Report Email (every day at 21:30 WIB to trygaming303@gmail.com)
+Artisan::command('it:daily-report {--email= : Optional override recipient email}', function () {
+    $override = $this->option('email') ?: null;
+    $res = \App\Services\ItReportAndAlertService::sendDailyReport($override);
+    if ($res['success'] ?? false) {
+        $this->info($res['message']);
+    } else {
+        $this->error($res['message'] ?? 'Gagal mengirim laporan harian IT.');
+    }
+})->purpose('Send comprehensive daily IT, SLA, security, and operations summary email');
+
+Schedule::command('it:daily-report')->dailyAt('21:30');
 

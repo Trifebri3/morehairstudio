@@ -100,6 +100,7 @@ class ItConsoleController extends Controller
             'securitySummary' => $securitySummary,
             'activitySummary' => $activitySummary,
             'adminEmail' => auth()->user()->email,
+            'itAlertEmail' => \App\Services\ItReportAndAlertService::getRecipientEmail(),
             'metaPixelReady' => file_exists(resource_path('views/partials/meta-pixel.blade.php')),
             'storageLinked' => file_exists(public_path('storage')),
         ]);
@@ -1010,6 +1011,60 @@ class ItConsoleController extends Controller
             'message' => $result['message'] ?? 'Backup selesai diproses.',
             'backup' => $result,
             'summary' => $this->collectBackupSummary(),
+        ]);
+    }
+
+    /**
+     * Send comprehensive Daily IT & Operations Report email immediately (defaults to trygaming303@gmail.com).
+     */
+    public function sendDailyReportNow(Request $request)
+    {
+        $this->ensureSuperAdmin();
+
+        $validated = $request->validate([
+            'to_email' => 'nullable|email|max:255',
+        ]);
+
+        $res = \App\Services\ItReportAndAlertService::sendDailyReport($validated['to_email'] ?? null);
+
+        return response()->json([
+            'success' => (bool) ($res['success'] ?? false),
+            'to' => $res['to'] ?? \App\Services\ItReportAndAlertService::getRecipientEmail(),
+            'latency_ms' => $res['latency_ms'] ?? 0,
+            'message' => $res['message'] ?? 'Laporan harian selesai diproses.',
+        ]);
+    }
+
+    /**
+     * Send an isolated test Incident Alert email immediately (0 DB writes, bypasses 15m cooldown).
+     */
+    public function sendIncidentTestNow(Request $request)
+    {
+        $this->ensureSuperAdmin();
+
+        $validated = $request->validate([
+            'to_email' => 'nullable|email|max:255',
+        ]);
+
+        $res = \App\Services\ItReportAndAlertService::sendIncidentAlert(
+            'it_console_incident_test',
+            'high',
+            'Simulasi Uji Alert Insiden Real-Time dari Dashboard IT',
+            [
+                'Dipicu Oleh' => auth()->user()->email,
+                'Status Uji' => 'SIMULASI TERISOLASI (0 DB WRITES)',
+                'Cakupan Alert Otomatis' => 'SLA Down/Degraded, Serangan Keamanan High/Critical, Gagal Gateway WhatsApp, Gagal Backup DB, Server Error 500',
+            ],
+            'manual_test_' . time(),
+            true,
+            $validated['to_email'] ?? null
+        );
+
+        return response()->json([
+            'success' => (bool) ($res['success'] ?? false),
+            'to' => $res['to'] ?? \App\Services\ItReportAndAlertService::getRecipientEmail(),
+            'latency_ms' => $res['latency_ms'] ?? 0,
+            'message' => $res['message'] ?? 'Uji alert insiden selesai diproses.',
         ]);
     }
 

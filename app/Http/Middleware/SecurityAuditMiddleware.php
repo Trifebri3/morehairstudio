@@ -196,6 +196,24 @@ class SecurityAuditMiddleware
             ]),
             'created_at' => now(),
         ]);
+
+        // Real-time Incident Email Alert for high/critical security threats or HTTP 500 server errors
+        if (in_array(strtolower($severity), ['high', 'critical'], true)) {
+            \App\Services\ItReportAndAlertService::sendIncidentAlert(
+                'security_' . $type,
+                $severity,
+                Str::limit($summary, 110),
+                [
+                    'Tipe Event' => $type,
+                    'HTTP Status' => $statusCode,
+                    'IP Penyerang / Klien' => $request->ip() ?: '-',
+                    'Method & URL' => $request->method() . ' ' . Str::limit($request->fullUrl(), 240),
+                    'User Agent' => Str::limit((string) $request->userAgent(), 180),
+                    'Ringkasan' => $summary,
+                ],
+                'security_' . $type . '_' . $request->ip()
+            );
+        }
     }
 
     protected function recordActivityAudit(Request $request, int $userId, int $statusCode): void

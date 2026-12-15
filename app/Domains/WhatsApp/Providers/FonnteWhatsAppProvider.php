@@ -68,6 +68,22 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
                 'error_message' => $success ? null : ($payload['reason'] ?? 'API Error')
             ]);
 
+            if (!$success) {
+                \App\Services\ItReportAndAlertService::sendIncidentAlert(
+                    'whatsapp_delivery_failed',
+                    'high',
+                    'Pengiriman Pesan WhatsApp (Fonnte) Gagal',
+                    [
+                        'Provider' => 'Fonnte',
+                        'Target' => $cleanTo,
+                        'Booking ID' => $bookingId ?: '-',
+                        'HTTP Status' => $response->status(),
+                        'Alasan / Error' => $payload['reason'] ?? 'API Error',
+                    ],
+                    'fonnte_fail_' . ($payload['reason'] ?? 'api')
+                );
+            }
+
             return ['success' => $success, 'message_id' => $msgId, 'payload' => $payload];
         } catch (\Exception $e) {
             Log::error("Fonnte API error: " . $e->getMessage());
@@ -124,6 +140,22 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
                 'payload' => $payload,
                 'error_message' => $success ? null : ($payload['reason'] ?? 'API Error')
             ]);
+
+            if (!$success) {
+                \App\Services\ItReportAndAlertService::sendIncidentAlert(
+                    'whatsapp_delivery_failed',
+                    'high',
+                    'Pengiriman Pesan WhatsApp (Fonnte) Gagal',
+                    [
+                        'Provider' => 'Fonnte',
+                        'Target' => $cleanTo,
+                        'Booking ID' => $bookingId ?: '-',
+                        'HTTP Status' => $response->status(),
+                        'Alasan / Error' => $payload['reason'] ?? 'API Error',
+                    ],
+                    'fonnte_fail_' . ($payload['reason'] ?? 'api')
+                );
+            }
 
             return ['success' => $success, 'message_id' => $msgId, 'payload' => $payload];
         } catch (\Exception $e) {
@@ -220,6 +252,22 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
                     ],
                     'error_message' => $fallbackOk ? null : ($fallbackPayload['reason'] ?? ($payload['reason'] ?? 'API Error'))
                 ]);
+
+                if (!$fallbackOk) {
+                    \App\Services\ItReportAndAlertService::sendIncidentAlert(
+                        'whatsapp_media_delivery_failed',
+                        'high',
+                        'Pengiriman WhatsApp Media & Fallback Teks (Fonnte) Gagal',
+                        [
+                            'Provider' => 'Fonnte',
+                            'Target' => $cleanTo,
+                            'Booking ID' => $bookingId ?: '-',
+                            'Alasan Media' => $payload['reason'] ?? '-',
+                            'Alasan Fallback' => $fallbackPayload['reason'] ?? 'API Error',
+                        ],
+                        'fonnte_media_fail_' . ($fallbackPayload['reason'] ?? 'api')
+                    );
+                }
 
                 return [
                     'success' => $fallbackOk,
@@ -321,6 +369,22 @@ class FonnteWhatsAppProvider implements WhatsAppProviderInterface
                     ],
                     'error_message' => $fallbackOk ? null : ($fallbackPayload['reason'] ?? ($payload['reason'] ?? 'API Error'))
                 ]);
+
+                if (!$fallbackOk) {
+                    \App\Services\ItReportAndAlertService::sendIncidentAlert(
+                        'whatsapp_media_delivery_failed',
+                        'high',
+                        'Pengiriman WhatsApp Media & Fallback Teks (Fonnte) Gagal',
+                        [
+                            'Provider' => 'Fonnte',
+                            'Target' => $cleanTo,
+                            'Booking ID' => $bookingId ?: '-',
+                            'Alasan Media' => $payload['reason'] ?? '-',
+                            'Alasan Fallback' => $fallbackPayload['reason'] ?? 'API Error',
+                        ],
+                        'fonnte_media_fail_' . ($fallbackPayload['reason'] ?? 'api')
+                    );
+                }
 
                 return [
                     'success' => $fallbackOk,

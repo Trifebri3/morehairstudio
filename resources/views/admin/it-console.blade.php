@@ -933,8 +933,53 @@
             </div>
 
             <div style="background:#0b1120;color:#cbd5e1;border-radius:10px;padding:12px 14px;font-size:12px;">
-                <div style="color:#94a3b8;font-size:11px;margin-bottom:4px;">Pastikan Cron Server Production aktif agar Auto-Backup (02:00) &amp; Monitoring SLA (tiap 5 menit) berjalan otomatis:</div>
+                <div style="color:#94a3b8;font-size:11px;margin-bottom:4px;">Pastikan Cron Server Production aktif agar Auto-Backup (02:00), Monitoring SLA (tiap 5 menit), WA T-20m &amp; Laporan Harian IT (21:30 WIB) berjalan otomatis:</div>
                 <code>* * * * * cd /path/ke/morehairstudio &amp;&amp; php artisan schedule:run &gt;&gt; /dev/null 2&gt;&amp;1</code>
+            </div>
+        </div>
+
+        <!-- Daily IT Email Report & Real-Time Incident Alert Panel -->
+        <div class="it-card space-y-4">
+            <div class="it-card-title">
+                <div>
+                    <span>Laporan Harian IT &amp; Alert Insiden Otomatis via Email</span>
+                    <p class="text-xs font-normal text-slate-500 mt-0.5">
+                        Penerima aktif: <strong>{{ $itAlertEmail }}</strong> &bull; Laporan menyeluruh otomatis setiap hari pukul <strong>21:30 WIB</strong> + notifikasi seketika saat terjadi insiden.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" class="it-btn it-btn-primary" @click="sendDailyReportNow()" :disabled="reportLoading">
+                        <span x-text="reportLoading ? 'Mengirim Laporan...' : 'Kirim Laporan Harian Sekarang'"></span>
+                    </button>
+                    <button type="button" class="it-btn it-btn-outline" @click="sendIncidentTestNow()" :disabled="incidentTestLoading">
+                        <span x-text="incidentTestLoading ? 'Mengirim Uji Alert...' : 'Uji Alert Insiden'"></span>
+                    </button>
+                </div>
+            </div>
+
+            <template x-if="reportMessage">
+                <div style="padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;"
+                     :style="reportSuccess ? 'background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;' : 'background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;'"
+                     x-text="reportMessage">
+                </div>
+            </template>
+
+            <div class="it-grid-3">
+                <div class="it-stat-box" style="background:#f8fafc;">
+                    <div class="text-xs text-slate-500">Email Penerima IT</div>
+                    <div class="text-sm font-bold text-slate-900 mt-1 break-all">{{ $itAlertEmail }}</div>
+                    <div class="text-xs text-slate-500 mt-1">Dapat diubah di Pengaturan Umum</div>
+                </div>
+                <div class="it-stat-box" style="background:#f8fafc;">
+                    <div class="text-xs text-slate-500">Jadwal Laporan Harian</div>
+                    <div class="text-sm font-bold text-slate-900 mt-1">Setiap Hari • 21:30 WIB</div>
+                    <div class="text-xs text-emerald-700 mt-1">Order, omzet, WA/Email, SLA, keamanan &amp; backup</div>
+                </div>
+                <div class="it-stat-box" style="background:#f8fafc;">
+                    <div class="text-xs text-slate-500">Alert Insiden Real-Time</div>
+                    <div class="text-sm font-bold text-rose-700 mt-1">Otomatis Seketika (Cooldown 15m)</div>
+                    <div class="text-xs text-slate-500 mt-1">SLA Down/Degraded, Serangan High/Critical, Gagal WA, Backup Gagal, Error 500</div>
+                </div>
             </div>
         </div>
     </div>
@@ -1526,6 +1571,12 @@ function itConsoleApp() {
         sysLoading: false,
         sysResult: null,
 
+        // Daily IT Report & Incident Alert state
+        reportLoading: false,
+        incidentTestLoading: false,
+        reportMessage: '',
+        reportSuccess: false,
+
         // SMTP state
         smtpLoading: false,
         smtpProbing: false,
@@ -1627,6 +1678,36 @@ function itConsoleApp() {
                 this.backupMessage = 'Gagal menjalankan backup: ' + err.message;
             } finally {
                 this.backupLoading = false;
+            }
+        },
+
+        async sendDailyReportNow() {
+            this.reportLoading = true;
+            this.reportMessage = '';
+            try {
+                const data = await postJson("{{ route('admin.it-console.report.daily') }}", {});
+                this.reportSuccess = !!data.success;
+                this.reportMessage = data.message || 'Laporan harian selesai diproses.';
+            } catch (err) {
+                this.reportSuccess = false;
+                this.reportMessage = 'Gagal mengirim laporan harian: ' + err.message;
+            } finally {
+                this.reportLoading = false;
+            }
+        },
+
+        async sendIncidentTestNow() {
+            this.incidentTestLoading = true;
+            this.reportMessage = '';
+            try {
+                const data = await postJson("{{ route('admin.it-console.report.incident-test') }}", {});
+                this.reportSuccess = !!data.success;
+                this.reportMessage = data.message || 'Uji alert insiden selesai diproses.';
+            } catch (err) {
+                this.reportSuccess = false;
+                this.reportMessage = 'Gagal mengirim uji alert insiden: ' + err.message;
+            } finally {
+                this.incidentTestLoading = false;
             }
         },
 
