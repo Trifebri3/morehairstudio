@@ -134,7 +134,7 @@ class CommunicationListener
                 . "• *Jam Sesi*: {$timeRange}\n"
                 . "• *Total Biaya*: {$priceText}\n"
                 . "• *E-Ticket Digital*: {$ticketUrl}\n\n"
-                . "Mohon hadir 10 menit sebelum jadwal sesi dan tunjukkan QR Code ini saat check-in di studio.";
+                . "Mohon hadir tepat waktu sesuai jadwal sesi dan tunjukkan QR Code ini saat check-in di studio.";
 
             $imgRes = CommunicationService::sendWhatsAppImage($phone, $qrUrl, $booking->id, $caption);
             if (!($imgRes['success'] ?? false)) {

@@ -1490,7 +1490,7 @@ class ItConsoleController extends Controller
                 'type' => 'text',
                 'message' => "[IT SANDBOX — SIMULASI BOOKING CONFIRMED]\n\n" .
                     "Halo IT Tester (Dummy),\n\nReservasi *{$dummyCode}* Anda pada {$dummyDate} pukul 14:00 WIB telah *DIKONFIRMASI* oleh tim *MORE Hair Studio*.\n\n" .
-                    "Mohon hadir 10 menit sebelum jadwal sesi. (Pesan simulasi terisolasi)",
+                    "Mohon hadir tepat waktu sesuai jadwal sesi. (Pesan simulasi terisolasi)",
             ],
             'booking_rescheduled' => [
                 'type' => 'text',

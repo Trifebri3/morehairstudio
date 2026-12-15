@@ -345,7 +345,7 @@ class BookingLifecycleWaService
                     . "• *Jam Sesi*: {$timeRange}\n"
                     . "• *Total Biaya*: {$priceText}\n"
                     . "• *E-Ticket Digital*: {$ticketUrl}\n\n"
-                    . "Mohon hadir 10 menit sebelum jadwal dan tunjukkan E-Ticket/QR ini saat check-in di studio.";
+                    . "Mohon hadir tepat waktu sesuai jadwal dan tunjukkan E-Ticket/QR ini saat check-in di studio.";
 
                 $res = CommunicationService::sendWhatsAppImage($phone, $qrUrl, $booking->id, $caption);
                 self::tagLatestMessages($booking->id, $beforeLatestId, self::TEMPLATE_TICKET);
@@ -384,7 +384,7 @@ class BookingLifecycleWaService
                         . "• *Hair Artist*: {$stylistName}\n"
                         . "• *Tanggal & Jam*: {$bookingDate} • {$timeRange}\n"
                         . "• *E-Ticket Check-In*: {$ticketUrl}\n\n"
-                        . "Apakah Anda dapat hadir sesuai jadwal di atas? Mohon konfirmasi dengan membalas pesan ini dan hadir 10 menit sebelum sesi dimulai. Sampai jumpa di studio!";
+                        . "Apakah Anda dapat hadir sesuai jadwal di atas? Mohon konfirmasi dengan membalas pesan ini dan hadir tepat waktu sesuai jadwal sesi. Sampai jumpa di studio!";
                 }
 
                 $res = CommunicationService::sendWhatsApp($phone, $msg, $booking->id);
