@@ -169,6 +169,103 @@
                     </div>
                 </div>
 
+                <!-- Section 3: Pengaturan Layanan Stylist (Aktif / Disembunyikan) -->
+                @php
+                    $allActiveServiceIds = $serviceCategories->flatMap(fn($c) => $c->services->pluck('id'))->map(fn($id) => (int) $id)->values()->all();
+                    if (old('manage_services')) {
+                        $initialEnabledIds = collect(old('enabled_service_ids', []))->map(fn($id) => (int) $id)->values()->all();
+                    } else {
+                        $initialEnabledIds = array_values(array_diff($allActiveServiceIds, $editingDisabledServiceIds ?? []));
+                    }
+                @endphp
+                <div class="p-5 rounded-2xl bg-white border border-stone-200 space-y-4"
+                     x-data="{
+                        allIds: @json($allActiveServiceIds),
+                        enabledIds: @json($initialEnabledIds),
+                        isEnabled(id) { return this.enabledIds.includes(Number(id)); },
+                        toggle(id) {
+                            const num = Number(id);
+                            if (this.enabledIds.includes(num)) {
+                                this.enabledIds = this.enabledIds.filter(i => i !== num);
+                            } else {
+                                this.enabledIds.push(num);
+                            }
+                        },
+                        enableAll() { this.enabledIds = [...this.allIds]; },
+                        disableAll() { this.enabledIds = []; }
+                     }">
+                    <input type="hidden" name="manage_services" value="1">
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 pb-3">
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-[#0A3D91]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+                                </svg>
+                                <h4 class="text-xs font-bold text-stone-900 uppercase tracking-wider">Pengaturan Layanan Hair Stylist (Tampil / Sembunyikan)</h4>
+                            </div>
+                            <p class="text-[11px] text-stone-500">
+                                Matikan layanan yang tidak ditangani oleh stylist ini. Layanan yang disembunyikan <strong>tidak akan muncul</strong> di profil stylist dan <strong>tidak dapat dipesan</strong> pada jadwal stylist ini.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <span class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-[11px] font-semibold tabular-nums">
+                                <span x-text="enabledIds.length"></span> Aktif &bull; <span x-text="allIds.length - enabledIds.length" :class="(allIds.length - enabledIds.length) > 0 ? 'text-rose-600 font-bold' : ''"></span> Disembunyikan
+                            </span>
+                            <button type="button" @click="enableAll()" class="px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold transition">
+                                Aktifkan Semua
+                            </button>
+                            <button type="button" @click="disableAll()" class="px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-600 text-[11px] font-semibold transition">
+                                Matikan Semua
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        @forelse($serviceCategories as $category)
+                            <div class="space-y-2">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                                    {{ $category->name }}
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                    @foreach($category->services as $svc)
+                                        <label @click.prevent="toggle({{ $svc->id }})"
+                                               class="flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition select-none"
+                                               :class="isEnabled({{ $svc->id }}) ? 'bg-white border-stone-200 hover:border-[#0A3D91]/50' : 'bg-stone-50 border-rose-200/80 opacity-80'">
+                                            <input type="checkbox"
+                                                   name="enabled_service_ids[]"
+                                                   value="{{ $svc->id }}"
+                                                   :checked="isEnabled({{ $svc->id }})"
+                                                   class="sr-only">
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold truncate"
+                                                     :class="isEnabled({{ $svc->id }}) ? 'text-stone-900' : 'text-stone-500 line-through'">
+                                                    {{ $svc->name }}
+                                                </div>
+                                                <div class="text-[11px] text-stone-500 mt-0.5 tabular-nums">
+                                                    Rp {{ number_format((float) $svc->default_price, 0, ',', '.') }} &bull; {{ (int) $svc->default_duration }} menit
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-2.5 shrink-0">
+                                                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold"
+                                                      :class="isEnabled({{ $svc->id }}) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'"
+                                                      x-text="isEnabled({{ $svc->id }}) ? 'Aktif' : 'Disembunyikan'"></span>
+                                                <div class="w-9 h-5 rounded-full p-0.5 transition-colors flex items-center"
+                                                     :class="isEnabled({{ $svc->id }}) ? 'bg-[#0A3D91] justify-end' : 'bg-stone-300 justify-start'">
+                                                    <span class="w-4 h-4 rounded-full bg-white shadow-xs block"></span>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-xs text-stone-400">Belum ada layanan aktif yang terdaftar.</p>
+                        @endforelse
+                    </div>
+                </div>
+
                 <!-- Actions -->
                 <div class="flex justify-end space-x-3 pt-4 border-t border-stone-100">
                     <a href="{{ route('admin.stylists') }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold rounded-xl text-xs transition border border-stone-200">Batal</a>
@@ -265,7 +362,14 @@
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-stone-600 font-medium">{{ $stylist->outlet ? $stylist->outlet->name : '-' }}</td>
-                                <td class="py-3 px-4 font-medium">{{ $stylist->specialization ?? '-' }}</td>
+                                <td class="py-3 px-4 font-medium">
+                                    <div>{{ $stylist->specialization ?? '-' }}</div>
+                                    @if($stylist->disabledServices->count() > 0)
+                                        <span class="inline-flex items-center mt-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold">
+                                            {{ $stylist->disabledServices->count() }} layanan disembunyikan
+                                        </span>
+                                    @endif
+                                </td>
                                 <td class="py-3 px-4 font-mono text-stone-600">{{ $stylist->phone ?? '-' }}</td>
                                 <td class="py-3 px-4 text-center">
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xxs font-extrabold uppercase tracking-wider {{ $stylist->status === 'active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-stone-600 border border-stone-200' }}">

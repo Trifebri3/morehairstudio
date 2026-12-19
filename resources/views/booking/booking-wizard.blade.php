@@ -305,6 +305,11 @@
                     </template>
                 </div>
 
+                <div x-show="getStylistsByOutlet().length === 0" class="p-6 rounded-2xl bg-stone-50 border border-stone-200 text-center space-y-2">
+                    <p class="text-xs font-bold text-stone-700">{{ $isId ? 'Belum ada stylist yang menangani layanan ini.' : 'No stylist is currently available for this service.' }}</p>
+                    <p class="text-[11px] text-stone-500">{{ $isId ? 'Silakan kembali untuk memilih layanan lain.' : 'Please go back and select another service.' }}</p>
+                </div>
+
                 <div class="mt-8 pt-4 border-t border-stone-100 flex justify-between items-center">
                     <button type="button" @click="prevStep()" class="px-4 py-2 border border-stone-200 rounded-xl text-stone-600 hover:bg-stone-50 font-bold text-xs flex items-center gap-2 transition">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
@@ -1395,6 +1400,15 @@ function bookingWizard() {
                     if (draft.selectedOutletId) this.selectedOutletId = draft.selectedOutletId;
                     if (draft.selectedServiceId) this.selectedServiceId = draft.selectedServiceId;
                     if (draft.selectedStylistId) this.selectedStylistId = draft.selectedStylistId;
+
+                    // Validate saved draft against stylist's currently hidden services
+                    if (this.selectedServiceId && this.selectedStylist && !this.stylistOffersService(this.selectedStylist, this.selectedServiceId)) {
+                        this.selectedStylistId = null;
+                        this.selectedTime = null;
+                        if (draft.step && draft.step > 2) {
+                            draft.step = 2;
+                        }
+                    }
                     
                     if (!this.isWalkIn) {
                         if (draft.selectedDate) this.selectedDate = draft.selectedDate;
@@ -1615,9 +1629,18 @@ function bookingWizard() {
             return isId ? 'Kembali' : 'Back';
         },
 
+        stylistOffersService(stylist, serviceId) {
+            if (!stylist || !serviceId) return true;
+            const disabled = stylist.disabled_service_ids || [];
+            return !disabled.map(Number).includes(Number(serviceId));
+        },
+
         getServicesByCategory(catId) {
             return this.services.filter(s => {
                 if (s.service_category_id != catId) return false;
+                if (this.preselectedStylistId && this.selectedStylist && !this.stylistOffersService(this.selectedStylist, s.id)) {
+                    return false;
+                }
                 if (!this.selectedOutletId) return true;
                 if (s.outlet_overrides && s.outlet_overrides[this.selectedOutletId]) {
                     return Boolean(Number(s.outlet_overrides[this.selectedOutletId].is_active));
@@ -1682,6 +1705,8 @@ function bookingWizard() {
             if (!this.selectedOutletId) return [];
             return this.stylists.filter(st => {
                 if (st.outlet_id != this.selectedOutletId) return false;
+                // Hide stylist if admin disabled the selected service on this stylist's account
+                if (this.selectedServiceId && !this.stylistOffersService(st, this.selectedServiceId)) return false;
                 // Pada walk-in langsung (hari ini), stylist yang cuti hari ini tidak muncul
                 if (this.isWalkIn && this.isStylistOnLeave(st, this.todayDate)) return false;
                 return true;
@@ -1698,6 +1723,8 @@ function bookingWizard() {
             return this.stylists.filter(st => {
                 if (st.outlet_id != this.selectedOutletId) return false;
                 if (st.id == this.selectedStylistId) return false;
+                // Exclude stylist if admin disabled the selected service on this stylist's account
+                if (this.selectedServiceId && !this.stylistOffersService(st, this.selectedServiceId)) return false;
                 // Exclude stylist jika sedang libur/cuti pada tanggal yang dipilih
                 if (this.isStylistOnLeave(st, this.selectedDate)) return false;
                 // Exclude stylist jika bukan hari jadwal kerjanya
@@ -1922,7 +1949,12 @@ function bookingWizard() {
             const stylist = this.selectedStylist;
             const stylistName = stylist ? stylist.name : 'Stylist';
 
-            // 0. Check leave status
+            // 0. Check hidden service & leave status
+            if (stylist && this.selectedServiceId && !this.stylistOffersService(stylist, this.selectedServiceId)) {
+                this.isTimeValid = false;
+                this.timeConflictMessage = `Layanan ini tidak tersedia untuk ${stylistName}. Silakan pilih layanan atau stylist lain.`;
+                return;
+            }
             if (stylist && this.isStylistOnLeave(stylist, this.selectedDate)) {
                 this.isTimeValid = false;
                 this.timeConflictMessage = `${stylistName} sedang cuti/libur pada tanggal ${this.formatDateIndo(this.selectedDate)}. Silakan ganti tanggal atau stylist.`;

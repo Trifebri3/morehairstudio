@@ -79,4 +79,62 @@ class Stylist extends Model
     {
         return $this->hasMany(StylistLeave::class);
     }
+
+    public function disabledServices()
+    {
+        return $this->belongsToMany(\App\Domains\Service\Models\Service::class, 'stylist_disabled_services', 'stylist_id', 'service_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Return integer list of service IDs hidden/disabled for this stylist.
+     */
+    public function getDisabledServiceIds(): array
+    {
+        try {
+            if ($this->relationLoaded('disabledServices')) {
+                return $this->disabledServices->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+            }
+
+            if (!\Illuminate\Support\Facades\Schema::hasTable('stylist_disabled_services')) {
+                return [];
+            }
+
+            return \Illuminate\Support\Facades\DB::table('stylist_disabled_services')
+                ->where('stylist_id', $this->id)
+                ->pluck('service_id')
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Check whether this stylist is allowed to accept bookings for a given service ID.
+     */
+    public function offersService(int $serviceId): bool
+    {
+        return !in_array($serviceId, $this->getDisabledServiceIds(), true);
+    }
+
+    /**
+     * Check statically whether a stylist has disabled a given service ID.
+     */
+    public static function isServiceDisabledFor(int $stylistId, int $serviceId): bool
+    {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('stylist_disabled_services')) {
+                return false;
+            }
+
+            return \Illuminate\Support\Facades\DB::table('stylist_disabled_services')
+                ->where('stylist_id', $stylistId)
+                ->where('service_id', $serviceId)
+                ->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
 }

@@ -90,6 +90,13 @@ class CreateBooking
             $price = $outletService && $outletService->price !== null ? $outletService->price : $service->default_price;
             $duration = $outletService && $outletService->duration !== null ? $outletService->duration : $service->default_duration;
 
+            // Enforce per-stylist hidden/disabled service restriction (server-side hard guard)
+            if (Stylist::isServiceDisabledFor((int) $stylistId, (int) $serviceId)) {
+                $stylistObj = Stylist::find($stylistId);
+                $sName = $stylistObj ? $stylistObj->name : 'Stylist';
+                throw new BookingUnavailableException("Layanan {$service->name} saat ini tidak tersedia untuk {$sName}. Silakan pilih layanan atau stylist lainnya.");
+            }
+
             // 3.0. Validasi Batas Jam Last Order Kategori Layanan
             if ($service->category && !empty($service->category->last_order_time)) {
                 $categoryLastOrder = substr($service->category->last_order_time, 0, 5);

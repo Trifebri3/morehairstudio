@@ -157,7 +157,7 @@ class AdminPanelController extends Controller
     {
         if (auth()->user()->role !== 'super_admin') { return redirect()->route('dashboard'); }
         $search = $request->get('search', '');
-        $stylists = Stylist::with(['outlet', 'user'])
+        $stylists = Stylist::with(['outlet', 'user', 'disabledServices'])
             ->where(function ($q) use ($search) {
                 $q->where('name', 'like', '%' . $search . '%')
                   ->orWhere('phone', 'like', '%' . $search . '%')
@@ -171,10 +171,21 @@ class AdminPanelController extends Controller
             ->withQueryString();
 
         $outlets = Outlet::all();
-        $editingStylist = $request->has('edit') ? Stylist::with('user')->find($request->edit) : null;
+        $editingStylist = $request->has('edit') ? Stylist::with(['user', 'disabledServices'])->find($request->edit) : null;
         $isCreating = $request->has('create');
 
-        return view('admin.stylists', compact('stylists', 'search', 'outlets', 'editingStylist', 'isCreating'));
+        $serviceCategories = ServiceCategory::with(['services' => function ($q) {
+            $q->where('is_active', true)->orderBy('name');
+        }])->whereHas('services', function ($q) {
+            $q->where('is_active', true);
+        })->orderBy('name')->get();
+
+        $editingDisabledServiceIds = $editingStylist ? $editingStylist->getDisabledServiceIds() : [];
+
+        return view('admin.stylists', compact(
+            'stylists', 'search', 'outlets', 'editingStylist', 'isCreating',
+            'serviceCategories', 'editingDisabledServiceIds'
+        ));
     }
 
     public function storeStylist(Request $request)
@@ -191,7 +202,9 @@ class AdminPanelController extends Controller
             'tiktok' => 'nullable|string|max:255',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
             'email' => 'required|string|email|max:255|unique:users,email',
-            'password' => 'nullable|string|min:6'
+            'password' => 'nullable|string|min:6',
+            'enabled_service_ids' => 'nullable|array',
+            'enabled_service_ids.*' => 'integer|exists:services,id',
         ], [
             'email.unique' => 'Email akun sudah digunakan oleh pengguna lain.',
             'photo.image' => 'File foto profil wajib berformat gambar (JPG, PNG, WEBP).',
@@ -251,6 +264,14 @@ class AdminPanelController extends Controller
             ]);
         }
 
+        // Sync hidden/disabled services for this stylist (checked = enabled, unchecked = disabled)
+        if ($request->boolean('manage_services')) {
+            $allActiveServiceIds = Service::where('is_active', true)->pluck('id')->map(fn ($sid) => (int) $sid)->all();
+            $enabledServiceIds = collect($request->input('enabled_service_ids', []))->map(fn ($sid) => (int) $sid)->all();
+            $disabledServiceIds = array_values(array_diff($allActiveServiceIds, $enabledServiceIds));
+            $newStylist->disabledServices()->sync($disabledServiceIds);
+        }
+
         return redirect()->route('admin.stylists')->with('message', 'Stylist & Akun Login berhasil dibuat.');
     }
 
@@ -272,7 +293,9 @@ class AdminPanelController extends Controller
             'tiktok' => 'nullable|string|max:255',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
             'email' => 'required|string|email|max:255|unique:users,email,' . ($userId ?: 'NULL'),
-            'password' => 'nullable|string|min:6'
+            'password' => 'nullable|string|min:6',
+            'enabled_service_ids' => 'nullable|array',
+            'enabled_service_ids.*' => 'integer|exists:services,id',
         ], [
             'email.unique' => 'Email akun sudah digunakan oleh pengguna lain.',
             'photo.image' => 'File foto profil wajib berformat gambar (JPG, PNG, WEBP).',
@@ -325,6 +348,14 @@ class AdminPanelController extends Controller
         $stylist->instagram = $request->instagram ? ltrim($request->instagram, '@') : null;
         $stylist->tiktok = $request->tiktok ? ltrim($request->tiktok, '@') : null;
         $stylist->save();
+
+        // Sync hidden/disabled services for this stylist (checked = enabled, unchecked = disabled)
+        if ($request->boolean('manage_services')) {
+            $allActiveServiceIds = Service::where('is_active', true)->pluck('id')->map(fn ($sid) => (int) $sid)->all();
+            $enabledServiceIds = collect($request->input('enabled_service_ids', []))->map(fn ($sid) => (int) $sid)->all();
+            $disabledServiceIds = array_values(array_diff($allActiveServiceIds, $enabledServiceIds));
+            $stylist->disabledServices()->sync($disabledServiceIds);
+        }
 
         return redirect()->route('admin.stylists')->with('message', 'Stylist & Akun Login berhasil diperbarui.');
     }

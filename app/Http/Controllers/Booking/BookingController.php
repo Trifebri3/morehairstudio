@@ -72,6 +72,7 @@ class BookingController extends Controller
         $stylists = Stylist::where('status', 'active')
             ->with([
                 'schedules',
+                'disabledServices:id',
                 'leaves' => function ($q) {
                     $q->where('status', 'approved');
                 }
@@ -90,8 +91,22 @@ class BookingController extends Controller
                     return $today >= $r['start'] && $today <= $r['end'];
                 });
 
+                $st->disabled_service_ids = $st->disabledServices
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->values()
+                    ->all();
+
                 return $st;
             });
+
+        // Prevent preselected service from bypassing stylist's hidden services via URL params
+        if ($preselectedStylistId && $preselectedServiceId) {
+            $matchedStylist = $stylists->firstWhere('id', (int) $preselectedStylistId);
+            if ($matchedStylist && in_array((int) $preselectedServiceId, $matchedStylist->disabled_service_ids ?? [], true)) {
+                $preselectedServiceId = null;
+            }
+        }
 
         // Pada mode Walk-In:
         // 1. Kategori layanan yang sudah melewati batas last order hari ini otomatis ditutup dan tidak dimunculkan
@@ -127,7 +142,8 @@ class BookingController extends Controller
         ]);
 
         $outletId = (int)$request->outlet_id;
-        $serviceId = $request->service_id ? (int)$request->service_id : null;
+        $hasExplicitService = $request->filled('service_id');
+        $serviceId = $hasExplicitService ? (int)$request->service_id : null;
         if (!$serviceId) {
             $outlet = Outlet::find($outletId);
             $firstService = $outlet ? $outlet->services()->wherePivot('is_active', true)->first() : null;
@@ -139,6 +155,7 @@ class BookingController extends Controller
 
         $stylists = Stylist::where('outlet_id', $outletId)
             ->where('status', 'active')
+            ->with('disabledServices:id')
             ->get();
 
         $availability = new AvailabilityService();
@@ -168,13 +185,19 @@ class BookingController extends Controller
         $isOutletOpen = $outletHours ? (bool)($outletHours['is_open'] ?? true) : true;
 
         foreach ($stylists as $stylist) {
-            $slots[$stylist->id] = $availability->getAvailableSlots(
-                $outletId,
-                $stylist->id,
-                $serviceId,
-                $date,
-                $isWalkIn
-            );
+            $disabledIdsForStylist = $stylist->disabledServices->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $offersService = !$hasExplicitService || !in_array((int) $serviceId, $disabledIdsForStylist, true);
+
+            $slots[$stylist->id] = $offersService
+                ? $availability->getAvailableSlots(
+                    $outletId,
+                    $stylist->id,
+                    $serviceId,
+                    $date,
+                    $isWalkIn,
+                    $hasExplicitService
+                )
+                : [];
 
             // Cek apakah stylist sedang cuti pada tanggal ini
             $isOnLeave = DB::table('stylist_leaves')
@@ -189,7 +212,7 @@ class BookingController extends Controller
                 ->where('day_of_week', $dayOfWeek)
                 ->first();
 
-            $isWorking = (!$isOnLeave) && $isOutletOpen && ($schedule ? (bool)$schedule->is_working : true);
+            $isWorking = $offersService && (!$isOnLeave) && $isOutletOpen && ($schedule ? (bool)$schedule->is_working : true);
             // Jam operasional setiap stylist otomatis mengikuti jam operasional outlet pada hari tersebut
             $startTime = $defaultOpen;
             $endTime = $defaultClose;
@@ -197,6 +220,7 @@ class BookingController extends Controller
             $workingHours[$stylist->id] = [
                 'is_working' => $isWorking,
                 'is_on_leave' => $isOnLeave,
+                'offers_service' => $offersService,
                 'start_time' => $startTime,
                 'end_time' => $endTime,
                 'last_order_time' => $categoryLastOrder,

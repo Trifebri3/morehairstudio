@@ -166,7 +166,8 @@ class PublicController extends Controller
             abort(404);
         }
 
-        // Get services available in this stylist's outlet
+        // Get services available in this stylist's outlet (excluding services hidden by admin for this stylist)
+        $disabledServiceIds = $stylist->getDisabledServiceIds();
         $outlet = $stylist->outlet;
         $services = [];
         $servicesByCategory = [];
@@ -174,10 +175,14 @@ class PublicController extends Controller
         if ($outlet) {
             $outletServices = $outlet->services()
                 ->wherePivot('is_active', true)
+                ->where('services.is_active', true)
                 ->with('category')
                 ->get();
 
             foreach ($outletServices as $s) {
+                if (in_array((int) $s->id, $disabledServiceIds, true)) {
+                    continue;
+                }
                 $catName = $s->category ? $s->category->name : 'Signature Services';
                 $serviceItem = [
                     'id' => $s->id,
@@ -192,10 +197,13 @@ class PublicController extends Controller
             }
         }
 
-        // Fallback to active services if outlet has no specific attachments
-        if (empty($services)) {
+        // Fallback to active services if outlet has no specific attachments (still respecting stylist hidden services)
+        if (empty($services) && (!$outlet || $outlet->services()->wherePivot('is_active', true)->count() === 0)) {
             $allServices = Service::where('is_active', true)->with('category')->get();
             foreach ($allServices as $s) {
+                if (in_array((int) $s->id, $disabledServiceIds, true)) {
+                    continue;
+                }
                 $catName = $s->category ? $s->category->name : 'Signature Services';
                 $serviceItem = [
                     'id' => $s->id,

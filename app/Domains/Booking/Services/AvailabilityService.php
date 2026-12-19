@@ -14,10 +14,15 @@ class AvailabilityService
     /**
      * Get available time slots for a specific outlet, stylist, service, and date.
      */
-    public function getAvailableSlots(int $outletId, int $stylistId, int $serviceId, string $dateString, bool $isWalkIn = false): array
+    public function getAvailableSlots(int $outletId, int $stylistId, int $serviceId, string $dateString, bool $isWalkIn = false, bool $enforceStylistService = true): array
     {
         $date = Carbon::parse($dateString);
         $dayOfWeek = $date->dayOfWeek; // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+
+        // Enforce per-stylist hidden/disabled services
+        if ($enforceStylistService && Stylist::isServiceDisabledFor($stylistId, $serviceId)) {
+            return [];
+        }
 
         // Get Stylist with schedule for that day
         $stylist = Stylist::with(['schedules' => function ($q) use ($dayOfWeek) {
@@ -219,6 +224,10 @@ class AvailabilityService
 
         if (!$stylist) {
             return ['available' => false, 'message' => 'Stylist tidak ditemukan.'];
+        }
+
+        if (Stylist::isServiceDisabledFor($stylistId, $serviceId)) {
+            return ['available' => false, 'message' => "Layanan ini tidak tersedia untuk stylist {$stylist->name}."];
         }
 
         $schedule = $stylist->schedules->first();
