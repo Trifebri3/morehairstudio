@@ -11,8 +11,8 @@ return new class extends Migration
         if (!Schema::hasTable('stylist_disabled_services')) {
             Schema::create('stylist_disabled_services', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('stylist_id')->constrained('stylists')->cascadeOnDelete();
-                $table->foreignId('service_id')->constrained('services')->cascadeOnDelete();
+                $table->unsignedBigInteger('stylist_id')->index();
+                $table->unsignedBigInteger('service_id')->index();
                 $table->timestamps();
 
                 $table->unique(['stylist_id', 'service_id'], 'stylist_disabled_services_unique');
